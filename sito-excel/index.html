@@ -129,7 +129,7 @@ button{cursor:pointer}
     <div><b>Allenamento</b><span>Ti dico cosa calcolare, la funzione e gli intervalli li scegli tu.</span></div>
     <div><b>Sfide del capo</b><span>Richieste vere, senza indicazioni, spesso con due funzioni insieme o con cose delle tavole precedenti.</span></div>
     <div><b>Scrivi nella barra fx</b><span>Il risultato compare nella cella mentre scrivi. Invio per verificare. Se ti blocchi: suggerimento, poi soluzione.</span></div>
-    <div><b>Rifallo in Excel</b><span>Ogni tavola ha il suo foglio nella cartella «Excel tavola per tavola.xlsx», con verifica automatica.</span></div>
+    <div><b>Rifallo in Excel</b><span>Ogni tavola ha il suo file Excel da scaricare, con gli stessi esercizi e la verifica automatica.</span></div>
   </div>
 </div></section>
 </div>
@@ -681,6 +681,8 @@ table.xl td.lb{color:var(--mut);font-style:italic}
 table[id^="g-"] td[data-a]{cursor:cell;user-select:none}
 table.xl td.rf{--rc:#2340d0;box-shadow:inset 0 0 0 2px var(--rc);background-image:linear-gradient(color-mix(in srgb,var(--rc) 12%,transparent),color-mix(in srgb,var(--rc) 12%,transparent))}
 table.xl td.rf1{--rc:#d0342c}table.xl td.rf2{--rc:#7b3fd0}table.xl td.rf3{--rc:#11804a}
+.xdl{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1.5px solid var(--ink);border-left:6px solid var(--ok);padding:14px 18px;margin:28px 0 8px;background:var(--okp)}
+.xdl b{display:block;font-size:16px}.xdl span{font-size:14px;color:var(--mut)}.xdl .btn{text-decoration:none;display:inline-flex;align-items:center}
 .pthint{margin:6px 18px 0;font-size:13px;color:var(--mut)}
 table.xl td small{display:block;font:11px "JetBrains Mono",monospace;color:var(--mut)}
 .exa{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px}
