@@ -87,6 +87,7 @@ function gridHTML(ex) {
   const tg = ex.type === 'cf' ? [] : [ex.target, ...expand(ex.copy)];
   let nr = 1; for (const k of Object.keys(cells).concat(tg)) nr = Math.max(nr, X.splitRef(k).r);
   const tb = (sh.tables || [])[0];
+  const rc = {}; refsIn(f).forEach(([a, b], k) => { try { for (const c of rangeCells(a, b)) if (!(c in rc)) rc[c] = k % 4; } catch (e) {} });
   let h = '<thead><tr><th></th>' + Array.from({ length: sh.cols }, (_, j) => `<th>${X.colName(j)}</th>`).join('') + '</tr></thead><tbody>';
   for (let r = 1; r <= nr; r++) {
     h += `<tr><th>${r}</th>`;
@@ -99,7 +100,8 @@ function gridHTML(ex) {
       else if ((r === 1 || HDR(sh).has(a)) && typeof v === 'string' && v) cl.push('hd');
       if (typeof v === 'string' && v.startsWith('#') && v.length < 9) cl.push('er');
       if (typeof v === 'number') cl.push('num');
-      h += `<td class="${cl.join(' ')}">${esc(v === undefined ? '' : show(sh, a, v))}</td>`;
+      if (a in rc) cl.push('rf rf' + rc[a]);
+      h += `<td data-a="${a}" class="${cl.join(' ')}">${esc(v === undefined ? '' : show(sh, a, v))}</td>`;
     }
     h += '</tr>';
   }
@@ -143,11 +145,57 @@ function renderF(ex) {
   const sh = T[EXI[ex.id].n].sheet; const tb = (sh.tables || [])[0];
   return `<div class="ex" id="ex-${ex.id}">${head(ex)}
   <div class="fx"><span class="nm">${ex.type === 'cf' ? 'Regola su ' + ex.range : ex.target}</span><span class="fi">fx</span><input id="in-${ex.id}" data-f="${ex.id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="=" aria-label="Formula"></div>
+  <div class="pthint">Come in Excel: dopo =, ( o ; clicca una cella o trascina per un intervallo. F4 mette i $.</div>
   ${tb ? `<div class="tname">Tabella: <b>${tb.name}</b> (intestazioni in blu)</div>` : ''}
   <div class="grid scroll"><table class="xl" id="g-${ex.id}"></table></div>
   ${actions(ex.id, `<button class="btn" data-a="s" data-id="${ex.id}">Mostra soluzione</button>`)}</div>`;
 }
 const paintF = id => { const g = $('g-' + id); if (g) g.innerHTML = gridHTML(EXI[id].ex); };
+
+/* ---------- puntamento celle (come in Excel: clic o trascina mentre scrivi la formula) ---------- */
+const REFRX = /("[^"]*")|(\[[^\]]*\])|(?<![A-Za-zÀ-ÿ._$])(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?(?![A-Za-z0-9(\[_])/g;
+const refsIn = f => { const o = []; if (!f.startsWith('=')) return o; let m; REFRX.lastIndex = 0; while ((m = REFRX.exec(f))) { if (m[3]) o.push([m[3], m[4] || m[3]]); } return o; };
+const rangeCells = (a, b) => { const p = X.splitRef(a), q = X.splitRef(b); const o = []; for (let r = Math.min(p.r, q.r); r <= Math.max(p.r, q.r); r++) for (let c = Math.min(p.c, q.c); c <= Math.max(p.c, q.c); c++) o.push(X.colName(c) + r); return o; };
+let PT = null; // { id, s, e, a, b, val } = riferimento inserito col mouse, ancora sostituibile
+const canPoint = (inp, id) => {
+  const v = inp.value; if (!v.startsWith('=')) return false;
+  if (PT && PT.id === id && PT.val === v && inp.selectionStart === PT.e) return true;
+  return /[=(;,+\-*/^&<>]$/.test(v.slice(0, inp.selectionStart).trimEnd());
+};
+function pointTo(id, a, b) {
+  const inp = $('in-' + id); const ref = a === b ? a : (() => { const p = X.splitRef(a), q = X.splitRef(b); return X.colName(Math.min(p.c, q.c)) + Math.min(p.r, q.r) + ':' + X.colName(Math.max(p.c, q.c)) + Math.max(p.r, q.r); })();
+  let s, e;
+  if (PT && PT.id === id && PT.val === inp.value) { s = PT.s; e = PT.e; } else { s = inp.selectionStart; e = inp.selectionEnd; }
+  inp.value = inp.value.slice(0, s) + ref + inp.value.slice(e);
+  PT = { id, s, e: s + ref.length, a, b, val: inp.value };
+  inp.focus(); inp.setSelectionRange(PT.e, PT.e);
+  S.inp[id] = inp.value; save(); paintF(id);
+}
+let DRAG = null;
+const cellAt = (x, y) => { const td = document.elementFromPoint(x, y)?.closest('td[data-a]'); return td && td.closest('table[id^="g-"]') ? td : null; };
+document.addEventListener('pointerdown', e => {
+  const td = e.target.closest && e.target.closest('td[data-a]'); if (!td) return;
+  const g = td.closest('table[id^="g-"]'); if (!g) return; const id = g.id.slice(2); const inp = $('in-' + id);
+  if (document.activeElement !== inp || !canPoint(inp, id)) return;
+  e.preventDefault(); // la barra fx resta attiva, come in Excel
+  pointTo(id, td.dataset.a, td.dataset.a);
+  if (e.pointerType === 'mouse') DRAG = { id, a: td.dataset.a, b: td.dataset.a };
+});
+document.addEventListener('pointermove', e => {
+  if (!DRAG) return; const td = cellAt(e.clientX, e.clientY); if (!td || td.closest('table').id !== 'g-' + DRAG.id) return;
+  if (td.dataset.a !== DRAG.b) { DRAG.b = td.dataset.a; pointTo(DRAG.id, DRAG.a, DRAG.b); }
+});
+document.addEventListener('pointerup', () => { DRAG = null; });
+document.addEventListener('keydown', e => { // F4 sul riferimento vicino al cursore: A1 → $A$1 → A$1 → $A1 → A1
+  const t = e.target; if (e.key !== 'F4' || !t.dataset || !t.dataset.f) return; e.preventDefault();
+  const v = t.value, c = t.selectionStart; const rx = /(?<![A-Za-zÀ-ÿ._$])(\$?)([A-Za-z]{1,3})(\$?)(\d+)(?::\$?([A-Za-z]{1,3})\$?(\d+))?(?![A-Za-z0-9(\[_])/g; let m, hit = null;
+  while ((m = rx.exec(v))) { if (c >= m.index && c <= m.index + m[0].length) { hit = m; break; } }
+  if (!hit) return; const st = [!!hit[1], !!hit[3]]; const nx = !st[0] && !st[1] ? '$$' : st[0] && st[1] ? '.$' : !st[0] && st[1] ? '$.' : '..';
+  const one = (col, row) => (nx[0] === '$' ? '$' : '') + col.toUpperCase() + (nx[1] === '$' ? '$' : '') + row;
+  const rep = one(hit[2], hit[4]) + (hit[5] ? ':' + one(hit[5], hit[6]) : '');
+  t.value = v.slice(0, hit.index) + rep + v.slice(hit.index + hit[0].length); const ne = hit.index + rep.length; t.setSelectionRange(ne, ne);
+  PT = null; S.inp[t.dataset.f] = t.value; save(); paintF(t.dataset.f);
+});
 
 /* ---------- F4 lab ---------- */
 const ST = [['', ''], ['$', '$'], ['', '$'], ['$', '']]; const st = [0, 0];
