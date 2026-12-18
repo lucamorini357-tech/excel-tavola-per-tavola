@@ -1,13 +1,19 @@
 """Crea i file Excel degli esercizi, uno per tavola, in sito-excel/excel/.
 
+Ogni file ha un foglio per ogni esercizio (dati, celle gialle da compilare,
+consegna e stato che si aggiorna da solo) e, in fondo, un solo foglio Soluzioni.
+La Tavola 10 ha in più i fogli di dati (Registro, Tariffe, Commesse) che gli
+esercizi devono leggere: è proprio l'argomento della tavola.
+
 Uso (dalla cartella del repository):
     node strumenti/esporta_esercizi.js > /tmp/esercizi.json
     python3 strumenti/crea_excel.py /tmp/esercizi.json
 
 I dati e i risultati attesi vengono dal sito stesso (data.js + engine.js),
-così il file Excel resta sempre allineato agli esercizi online.
+così il file Excel resta allineato agli esercizi online.
 """
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -15,25 +21,26 @@ from pathlib import Path
 
 from openpyxl import Workbook
 from openpyxl.chart import BarChart3D, Reference
-from openpyxl.comments import Comment
 from openpyxl.formatting.rule import FormulaRule
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import column_index_from_string, get_column_letter
 from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
-TITLES = [['Le basi', 'Celle, formule, $ e F4'], ['Somme e conteggi', 'SOMMA, MEDIA, CONTA'], ['Con condizioni', 'SOMMA.SE, CONTA.PIÙ.SE'], ['Logica', 'SE, PIÙ.SE, E/O, SE.ERRORE'], ['Cercare dati', 'CERCA.VERT, CERCA.X, INDICE'], ['Formattazione', 'Formati, regole, convalida'], ['Tabelle', 'Ctrl+T, filtri, totali'], ['Tabelle pivot', 'Righe, colonne, valori'], ['Grafici', 'Quale, come, pulizia'], ['Progetto finale', 'La dashboard dello studio']]
 LIVELLO = {1: 'Base', 2: 'Allenamento', 3: 'Sfida'}
+TAB_COLOR = {1: '9FB0F0', 2: '4F66DC', 3: '17191E'}
 CHART_NAMES = {'colonne': 'Istogramma', 'barre': 'Barre', 'linee': 'Linee', 'torta': 'Torta', 'dispersione': 'Dispersione'}
+PIV_COLS = ['Progetto', 'Persona', 'Fase', 'Mese', 'Ore', 'Costo']
 
 FONT = 'Arial'
 F = Font(name=FONT, size=10)
 FB = Font(name=FONT, size=10, bold=True)
-FH = Font(name=FONT, size=10, bold=True, color='FFFFFF')
-FT = Font(name=FONT, size=16, bold=True)
-FM = Font(name=FONT, size=9, italic=True, color='5B6170')
+FH = Font(name=FONT, size=11, bold=True, color='FFFFFF')
+FHINT = Font(name=FONT, size=10, italic=True, color='5B6170')
+FSTATO = Font(name=FONT, size=11, bold=True)
 BLUE = PatternFill('solid', fgColor='2340D0')
 GREY = PatternFill('solid', fgColor='F2F3F5')
+NOTE = PatternFill('solid', fgColor='F7F8FA')
 YELLOW = PatternFill('solid', fgColor='FFF2A8')
 PALE_Y = PatternFill('solid', fgColor='FFF9D9')
 thin = Side(style='thin', color='C9CDD6')
@@ -42,6 +49,12 @@ TG = Side(style='medium', color='2340D0')
 TGBOX = Border(left=TG, right=TG, top=TG, bottom=TG)
 WRAP = Alignment(wrap_text=True, vertical='top')
 DATE_RX = re.compile(r'^(\d{2})/(\d{2})/(\d{4})$')
+
+
+# ---------- utilità ----------
+def split(ref):
+    m = re.match(r'^\$?([A-Z]+)\$?(\d+)$', ref)
+    return column_index_from_string(m.group(1)), int(m.group(2))
 
 
 def expand(rng):
@@ -53,47 +66,16 @@ def expand(rng):
     return [f'{get_column_letter(c)}{r}' for r in range(ra, rb + 1) for c in range(ca, cb + 1)]
 
 
-def split(ref):
-    m = re.match(r'^\$?([A-Z]+)\$?(\d+)$', ref)
-    return column_index_from_string(m.group(1)), int(m.group(2))
-
-
-def q(name):
-    return "'" + name.replace("'", "''") + "'"
-
-
 def xl_str(s):
     return '"' + str(s).replace('"', '""') + '"'
 
 
-def cell_ok(ref, want):
-    """Condizione Excel (in inglese, come la vuole il file) che è VERA se la cella ha il valore atteso."""
-    if isinstance(want, dict) and 'err' in want:
-        return f'ISERROR({ref})'
-    if isinstance(want, bool):
-        return f'IFERROR({ref}={"TRUE" if want else "FALSE"},FALSE)'
-    if isinstance(want, (int, float)):
-        return f'IFERROR(ABS({ref}-({want!r}))<0.000001,FALSE)'
-    if want == '':
-        return f'IFERROR({ref}="",FALSE)'
-    return f'IFERROR({ref}={xl_str(want)},FALSE)'
-
-
-def safe_sheet_title(s):
-    s = re.sub(r'[\\/*?:\[\]]', '-', s)
-    return s[:31]
-
-
-def autosize(ws, min_w=8, max_w=40):
-    widths = {}
-    for row in ws.iter_rows():
-        for c in row:
-            if c.value is None or (isinstance(c.value, str) and c.value.startswith('=')):
-                continue
-            v = c.value.strftime('%d/%m/%Y') if isinstance(c.value, datetime) else str(c.value)
-            widths[c.column_letter] = max(widths.get(c.column_letter, 0), len(v))
-    for col, w in widths.items():
-        ws.column_dimensions[col].width = max(min_w, min(max_w, w + 3))
+def as_text(cell, v):
+    """Scrive un testo che comincia con = senza che Excel lo prenda per una formula."""
+    cell.value = v
+    if isinstance(v, str) and v.startswith('='):
+        cell.data_type = 's'
+        cell.quotePrefix = True
 
 
 def to_value(v):
@@ -105,17 +87,68 @@ def to_value(v):
 
 
 def is_pct(sheet, ref):
-    pct = sheet['pct']
+    pct = sheet.get('pct', [])
     col = re.match(r'[A-Z]+', ref).group(0)
-    row = int(ref[len(col):])
-    return ref in pct or (col in pct and row > 1)
+    return ref in pct or (col in pct and int(ref[len(col):]) > 1)
 
 
-def build_practice(wb, sheet, exercises):
-    ws = wb.create_sheet(safe_sheet_title(sheet['name']))
-    ws.sheet_properties.tabColor = '2340D0'
-    cells = sheet['cells']
-    hdr = set(sheet['hdr'])
+def sheet_title(k, title, used):
+    t = title.replace('Sfida: ', 'Sfida - ')
+    t = re.sub(r'[\\/*?:\[\]]', '-', t)
+    name = f'{k}. {t}'[:31].rstrip()
+    while name in used:
+        name = name[:29] + str(len(used))
+    used.add(name)
+    return name
+
+
+def col_widths(ws, min_w=9, max_w=34):
+    widths = {}
+    for row in ws.iter_rows():
+        for c in row:
+            if c.value is None or (isinstance(c.value, str) and c.value.startswith('=') and c.data_type == 'f'):
+                continue
+            v = c.value.strftime('%d/%m/%Y') if isinstance(c.value, datetime) else str(c.value)
+            widths[c.column_letter] = max(widths.get(c.column_letter, 0), len(v))
+    for col, w in widths.items():
+        ws.column_dimensions[col].width = max(min_w, min(max_w, w + 3))
+
+
+# ---------- controlli (formule in inglese: openpyxl scrive il file in quella lingua, Excel le mostra in italiano) ----------
+def cell_ok(ref, want):
+    if isinstance(want, dict) and 'err' in want:
+        return f'ISERROR({ref})'
+    if isinstance(want, bool):
+        return f'IFERROR({ref}={"TRUE" if want else "FALSE"},FALSE)'
+    if isinstance(want, (int, float)):
+        return f'IFERROR(ABS({ref}-({want!r}))<0.000001,FALSE)'
+    if want == '':
+        return f'IFERROR({ref}="",FALSE)'
+    return f'IFERROR({ref}={xl_str(want)},FALSE)'
+
+
+def formula_status(ex):
+    t = ex['target']
+    targets = [t] + expand(ex.get('copy'))
+    ok = '"✓ giusto"'
+    if len(targets) > 1:
+        last = targets[-1]
+        rest = ','.join(cell_ok(r, ex['exp'][r]) for r in targets[1:])
+        ok = (f'IF(AND({rest}),"✓ giusto",IF(NOT(_xlfn.ISFORMULA({last})),"✗ ora copia la formula fino a {last}",'
+              f'"✗ la prima cella è giusta, ma copiata sbaglia: controlla i $"))')
+    return (f'=IF(NOT(_xlfn.ISFORMULA({t})),IF({t}="","da fare","✗ serve una formula, non un valore scritto a mano"),'
+            f'IF({cell_ok(t, ex["exp"][t])},{ok},"✗ il risultato non torna: riprova"))')
+
+
+def answer_status(ref, want):
+    if isinstance(want, (int, float)):
+        return f'=IF({ref}="","da fare",IF(IFERROR(ABS({ref}-{want})<0.5,FALSE),"✓ giusto","✗ riprova"))'
+    return f'=IF({ref}="","da fare",IF(TRIM(LOWER({ref}))={xl_str(str(want).lower())},"✓ giusto","✗ riprova"))'
+
+
+# ---------- dati nei fogli ----------
+def write_cells(ws, sheet, cells, hdr=()):
+    hdr = set(hdr)
     for ref, v in cells.items():
         c = ws[ref]
         c.value = to_value(v)
@@ -123,330 +156,303 @@ def build_practice(wb, sheet, exercises):
         c.border = BOX
         if isinstance(c.value, datetime):
             c.number_format = 'DD/MM/YYYY'
-        elif isinstance(v, (int, float)) and is_pct(sheet, ref):
-            c.number_format = '0%'
-        col, row = split(ref)
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            c.number_format = '0.0%' if is_pct(sheet, ref) else ('#,##0.##' if isinstance(v, float) and v != int(v) else '#,##0')
+        _, row = split(ref)
         if (row == 1 or ref in hdr) and isinstance(v, str) and v:
             c.font = FB
             c.fill = GREY
-    # celle da compilare
-    for ex in exercises:
-        if ex.get('type'):
-            continue
-        targets = [ex['target']] + expand(ex.get('copy'))
-        nums = [v for v in ex['exp'].values() if isinstance(v, (int, float)) and not isinstance(v, bool)]
-        num_fmt = '#,##0.00' if any(isinstance(v, float) and v != int(v) for v in nums) else '#,##0'
-        for i, ref in enumerate(targets):
-            c = ws[ref]
-            c.fill = YELLOW if i == 0 else PALE_Y
-            c.border = TGBOX if i == 0 else BOX
-            c.font = F
-            if is_pct(sheet, ref):
-                c.number_format = '0.0%'
-            elif nums:
-                c.number_format = num_fmt
-        n = ex['id']
-        ws[ex['target']].comment = Comment(f"Esercizio {n}: {ex['title']}", 'Corso Excel')
-    # tabelle Excel (Tavola 6)
-    for tb in sheet['tables']:
-        last = get_column_letter(tb['c0'] + len(tb['cols']))
-        t = Table(displayName=tb['name'], ref=f"{get_column_letter(tb['c0'] + 1)}{tb['r0']}:{last}{tb['r1']}")
-        t.tableStyleInfo = TableStyleInfo(name='TableStyleMedium2', showRowStripes=True)
-        ws.add_table(t)
-    autosize(ws)
-    ws.freeze_panes = 'A2'
-    return ws
 
 
-def status_formula(ws_name, ex):
-    s = q(ws_name)
-    t = f"{s}!{ex['target']}"
+def mark_targets(ws, sheet, ex):
     targets = [ex['target']] + expand(ex.get('copy'))
-    first = cell_ok(t, ex['exp'][ex['target']])
-    rest = [cell_ok(f'{s}!{r}', ex['exp'][r]) for r in targets[1:]]
-    ok = '"✓ giusto"'
-    if rest:
-        last = targets[-1]
-        not_copied = f'NOT(_xlfn.ISFORMULA({s}!{last}))'
-        ok = (f'IF(AND({",".join(rest)}),"✓ giusto",IF({not_copied},"✗ ora copia la formula fino a {last}",'
-              f'"✗ la prima cella è giusta, ma copiata sbaglia: controlla i $"))')
-    return (f'=IF(NOT(_xlfn.ISFORMULA({t})),IF({t}="","da fare","✗ serve una formula, non un valore"),'
-            f'IF({first},{ok},"✗ riprova"))')
+    nums = [v for v in ex['exp'].values() if isinstance(v, (int, float)) and not isinstance(v, bool)]
+    num_fmt = '#,##0.00' if any(isinstance(v, float) and v != int(v) for v in nums) else '#,##0'
+    for i, ref in enumerate(targets):
+        c = ws[ref]
+        c.value = None
+        c.fill = YELLOW if i == 0 else PALE_Y
+        c.border = TGBOX if i == 0 else BOX
+        c.font = F
+        if is_pct(sheet, ref):
+            c.number_format = '0.0%'
+        elif nums:
+            c.number_format = num_fmt
 
 
-def answer_formula(ref, want):
-    if isinstance(want, (int, float)):
-        return f'=IF({ref}="","da fare",IF(IFERROR(ABS({ref}-{want})<0.5,FALSE),"✓ giusto","✗ riprova"))'
-    return f'=IF({ref}="","da fare",IF(TRIM(LOWER({ref}))={xl_str(str(want).lower())},"✓ giusto","✗ riprova"))'
+def add_table(ws, name, ref):
+    t = Table(displayName=name, ref=ref)
+    t.tableStyleInfo = TableStyleInfo(name='TableStyleMedium2', showRowStripes=True)
+    ws.add_table(t)
 
 
-def chart_ok_formula(ref, oks):
-    conds = ','.join(f'{ref}={xl_str(CHART_NAMES[k])}' for k in oks)
-    return f'=IF({ref}="","da fare",IF(OR({conds}),"✓ va bene","✗ non è il più adatto: riprova"))'
+def last_row(ws):
+    r = 1
+    for row in ws.iter_rows():
+        for c in row:
+            if c.value is not None or c.fill.fgColor.rgb in ('00FFF2A8', '00FFF9D9'):
+                r = max(r, c.row)
+    return r
 
 
+# ---------- riquadro della consegna, sotto i dati ----------
+class Block:
+    def __init__(self, ws, start, ncols):
+        self.ws, self.r, self.ncols = ws, start, max(ncols, 8)
+        for col in range(2, self.ncols + 1):
+            letter = get_column_letter(col)
+            if letter not in ws.column_dimensions or not ws.column_dimensions[letter].width:
+                ws.column_dimensions[letter].width = 11
+        if (ws.column_dimensions['A'].width or 0) < 15:
+            ws.column_dimensions['A'].width = 15
+        self.chars = sum((ws.column_dimensions[get_column_letter(c)].width or 11) for c in range(2, self.ncols + 1))
+
+    def title(self, text):
+        ws = self.ws
+        c = ws.cell(self.r, 1, text)
+        c.font, c.fill = FH, BLUE
+        for col in range(2, self.ncols + 1):
+            ws.cell(self.r, col).fill = BLUE
+        ws.row_dimensions[self.r].height = 22
+        c.alignment = Alignment(vertical='center')
+        self.r += 1
+
+    def row(self, label, text, font=F, merge=True):
+        ws = self.ws
+        lab = ws.cell(self.r, 1, label)
+        lab.font = FB
+        lab.alignment = Alignment(vertical='top')
+        lab.fill = NOTE
+        c = ws.cell(self.r, 2)
+        as_text(c, text)
+        c.font = font
+        c.alignment = WRAP
+        for col in range(2, self.ncols + 1):
+            ws.cell(self.r, col).fill = NOTE
+        if merge:
+            ws.merge_cells(start_row=self.r, start_column=2, end_row=self.r, end_column=self.ncols)
+            lines = sum(max(1, math.ceil(len(part) * 0.95 / self.chars)) for part in str(text).split('\n'))
+            ws.row_dimensions[self.r].height = max(16, 13 * lines + 4)
+        self.r += 1
+        return c
+
+    def answer(self, label='Risposta'):
+        c = self.row(label, None, merge=False)
+        c.fill = YELLOW
+        c.border = TGBOX
+        return c
+
+    def status(self, formula):
+        c = self.row('Stato', None, font=FSTATO, merge=False)
+        c.value = formula  # questa è una formula vera, non un testo
+        c.alignment = Alignment(vertical='top')
+        ref = c.coordinate
+        self.ws.merge_cells(start_row=c.row, start_column=2, end_row=c.row, end_column=self.ncols)
+        self.ws.row_dimensions[c.row].height = 20
+        self.ws.conditional_formatting.add(ref, FormulaRule(formula=[f'LEFT({ref},1)="✓"'], font=Font(color='11804A', bold=True), fill=PatternFill('solid', fgColor='E6F5EC')))
+        self.ws.conditional_formatting.add(ref, FormulaRule(formula=[f'LEFT({ref},1)="✗"'], font=Font(color='C2342A', bold=True), fill=PatternFill('solid', fgColor='FCEBEA')))
+        return c
+
+
+def excel_text(q):
+    return (q.replace('La formula verrà copiata', 'Poi copia la formula')
+             .replace('verrà copiata', 'va copiata')
+             .replace('come con il quadratino di riempimento', 'trascinando il quadratino di riempimento')
+             .replace('del foglio Riepilogo', 'di questo foglio')
+             .replace('sotto la griglia', 'in basso'))
+
+
+# ---------- un file per tavola ----------
 def build(n, T, PIV, out_dir):
     wb = Workbook()
-    ws = wb.active
-    ws.title = 'Esercizi'
-    ws.sheet_properties.tabColor = '17191E'
-    title, sub = TITLES[n]
-    ws['A1'] = f'Tavola {n} · {title}'
-    ws['A1'].font = FT
-    ws['A2'] = f'{sub}. Gli stessi esercizi del sito, da fare in Excel.'
-    ws['A2'].font = F
-    legend = [
-        ('Come si usa', None),
-        ('Celle gialle', 'Sono le celle da compilare nel foglio di lavoro. Il bordo blu indica la prima cella, dove scrivi la formula; quelle più chiare sono dove la copi.'),
-        ('Colonna Stato', 'Si aggiorna da sola: «da fare», «✓ giusto» oppure «✗ riprova». Fai gli esercizi in ordine: alcuni usano i risultati di quelli prima.'),
-        ('Colonna Risposta', 'Solo per gli esercizi senza formula: scrivi qui la risposta, o scegli «Sì» quando hai finito.'),
-        ('Bloccata?', 'Guarda la colonna Suggerimento. Le soluzioni sono nel foglio «Soluzioni», in fondo.'),
-    ]
-    r = 4
-    for k, v in legend:
-        ws.cell(r, 1, k).font = FB
-        ws.cell(r, 1).alignment = Alignment(vertical='top')
-        ws.merge_cells(start_row=r, start_column=1, end_row=r, end_column=2)
-        if v:
-            c = ws.cell(r, 3, v)
-            c.font = F
-            c.alignment = Alignment(wrap_text=True, vertical='top')
-            ws.merge_cells(start_row=r, start_column=3, end_row=r, end_column=8)
-            ws.row_dimensions[r].height = 27
-        r += 1
-    ws['A4'].font = Font(name=FONT, size=11, bold=True)
-    ws['A5'].fill = YELLOW
-    head_row = r + 1
-    heads = ['N°', 'Livello', 'Esercizio', 'Consegna', 'Cella', 'Copia fino a', 'Risposta', 'Stato', 'Suggerimento']
-    for j, h in enumerate(heads, 1):
-        c = ws.cell(head_row, j, h)
-        c.font = FH
-        c.fill = BLUE
-        c.alignment = Alignment(vertical='center')
-    widths = [6, 12, 28, 70, 9, 12, 18, 30, 55]
-    for j, w in enumerate(widths, 1):
-        ws.column_dimensions[get_column_letter(j)].width = w
-
+    wb.remove(wb.active)
     sheet = T.get('sheet')
-    prac = build_practice(wb, sheet, T['ex']) if sheet else None
-    pname = prac.title if prac else None
-    yes_no = DataValidation(type='list', formula1='"Sì,No"', allow_blank=True)
-    chart_dv = DataValidation(type='list', formula1='"' + ','.join(CHART_NAMES.values()) + '"', allow_blank=True)
-    ws.add_data_validation(yes_no)
-    ws.add_data_validation(chart_dv)
-    extra_sheets = {}
+    used = set()
+    sols = []
+    total = len(T['ex'])
 
-    def data_sheet():
-        if 'dati' not in extra_sheets:
-            d = wb.create_sheet('Dati')
-            cols = ['Progetto', 'Persona', 'Fase', 'Mese', 'Ore', 'Costo']
-            for j, h in enumerate(cols, 1):
-                d.cell(1, j, h)
-            for i, row in enumerate(PIV, 2):
-                for j, h in enumerate(cols, 1):
-                    d.cell(i, j, row[h]).font = F
-            t = Table(displayName='Dati', ref=f'A1:F{len(PIV) + 1}')
-            t.tableStyleInfo = TableStyleInfo(name='TableStyleMedium2', showRowStripes=True)
-            d.add_table(t)
-            autosize(d)
-            extra_sheets['dati'] = d
-        return extra_sheets['dati']
-
-    def chart_sheet():
-        if 'graf' not in extra_sheets:
-            g = wb.create_sheet('Grafici')
-            g['A1'] = 'Dati per i grafici: seleziona un blocco e usa Inserisci > Grafici.'
-            g['A1'].font = FB
-            g.column_dimensions['A'].width = 22
-            extra_sheets['graf'] = g
-            extra_sheets['graf_row'] = 3
-        return extra_sheets['graf']
-
-    sol_rows = []
-    r = head_row + 1
     for k, ex in enumerate(T['ex'], 1):
         typ = ex.get('type')
-        consegna = ex['q']
-        cella = copia = ''
-        risposta_cell = ws.cell(r, 7)
-        stato = None
-        if not typ:
-            cella, copia = ex['target'], (expand(ex['copy'])[-1] if ex.get('copy') else '')
-            consegna = f"Foglio «{pname}». " + consegna.replace('verrà copiata', 'va copiata').replace('come con il quadratino di riempimento', 'trascinando il quadratino di riempimento')
-            stato = status_formula(pname, ex)
-            risposta_cell.fill = GREY
-            sol_rows.append((ex['id'], ex['title'], ex['target'], ex['sol']))
-        elif typ == 'lab':
-            lab = wb.create_sheet('Laboratorio F4')
-            lab['A1'] = 'larg. × lung.'
-            lab['A1'].font = FB
+        ws = wb.create_sheet(sheet_title(k, ex['title'], used))
+        ws.sheet_properties.tabColor = TAB_COLOR[ex['d']]
+        consegna = excel_text(ex['q'])
+        hint = ex.get('hint', '')
+        ncols = sheet['cols'] if sheet else 8
+        tname = None
+
+        if sheet and typ in (None, 'cf', 'dv', 'flt', 'todo'):
+            write_cells(ws, sheet, ex['snap'], sheet.get('hdr', []))
+            for tb in sheet.get('tables', []):
+                tname = tb['name'] if k == 1 else f"{tb['name']}{k}"
+                last = get_column_letter(tb['c0'] + len(tb['cols']))
+                add_table(ws, tname, f"{get_column_letter(tb['c0'] + 1)}{tb['r0']}:{last}{tb['r1']}")
+            if not typ:
+                mark_targets(ws, sheet, ex)
+
+        if typ == 'lab':
+            ws['A1'] = 'larg. × lung.'
+            ws['A1'].font = FB
             for j, v in enumerate([3, 4, 5, 6]):
-                c = lab.cell(1, j + 2, v)
-                c.font, c.fill = FB, GREY
+                c = ws.cell(1, j + 2, v)
+                c.font, c.fill, c.border = FB, GREY, BOX
             for i, v in enumerate([2.5, 3, 3.5, 4]):
-                c = lab.cell(i + 2, 1, v)
-                c.font, c.fill = FB, GREY
+                c = ws.cell(i + 2, 1, v)
+                c.font, c.fill, c.border = FB, GREY, BOX
             for rr in range(2, 6):
                 for cc in range(2, 6):
-                    c = lab.cell(rr, cc)
+                    c = ws.cell(rr, cc)
                     c.fill = YELLOW if (rr, cc) == (2, 2) else PALE_Y
                     c.border = TGBOX if (rr, cc) == (2, 2) else BOX
-            lab.column_dimensions['A'].width = 14
-            consegna = ('Foglio «Laboratorio F4». Le larghezze dei locali sono in A2:A5, le lunghezze in B1:E1. '
-                        'Scrivi in B2 una sola formula che moltiplica larghezza per lunghezza e copiala in tutto B2:E5: '
-                        'ogni cella deve dare la superficie giusta. Parti da =A2*B1 e usa F4 per mettere i $ dove servono.')
-            cella, copia = 'B2', 'E5'
-            conds = ','.join(cell_ok(f"'Laboratorio F4'!{get_column_letter(cc)}{rr}", w * l)
-                             for rr, w in zip(range(2, 6), [2.5, 3, 3.5, 4]) for cc, l in zip(range(2, 6), [3, 4, 5, 6]))
-            stato = (f"=IF(NOT(_xlfn.ISFORMULA('Laboratorio F4'!B2)),\"da fare\","
-                     f"IF(AND({conds}),\"✓ giusto\",\"✗ qualche cella è sbagliata: controlla i $\"))")
-            risposta_cell.fill = GREY
-            sol_rows.append((ex['id'], ex['title'], 'B2', '=$A2*B$1'))
-        elif typ in ('flt', 'pv'):
-            if typ == 'flt':
-                consegna = (f"Foglio «{pname}», tabella Registro (fai prima l'esercizio della colonna Costo). Usa le frecce dei filtri; "
-                            "per la riga totali: Struttura tabella > Riga Totale. " + consegna.replace('della tabella qui sotto', 'della tabella'))
-                want = ex['answer']
-            else:
-                data_sheet()
-                w = ex['want']
-                parts = [f"Righe: {w['rows']}"]
-                if w.get('cols'):
-                    parts.append(f"Colonne: {w['cols']}")
-                parts.append(f"Valori: {w['agg']} di {'un campo qualsiasi' if w['val'] == '*' else w['val']}")
-                if w.get('filter'):
-                    parts.append(f"Filtri: {w['filter']} = {w['fval']}")
-                if w.get('pct'):
-                    parts.append('Mostra valori come: % del totale complessivo')
-                consegna = (f"Foglio «Dati»: Inserisci > Tabella pivot, su un nuovo foglio. {ex['q']} "
-                            f"({'; '.join(parts)}). Poi rispondi: {ex['ask']['q']}")
-                want = ex['ask']['a']
-                sol_rows.append((ex['id'], ex['title'], 'pivot', '; '.join(parts) + f" → risposta: {want}"))
-            risposta_cell.fill = YELLOW
-            risposta_cell.border = TGBOX
-            stato = answer_formula(risposta_cell.coordinate, want)
-            if typ == 'flt':
-                sol_rows.append((ex['id'], ex['title'], 'filtri', f'Risposta: {want}'))
+            ncols = 5
+        elif typ == 'pv':
+            for j, h in enumerate(PIV_COLS, 1):
+                ws.cell(1, j, h)
+            for i, row in enumerate(PIV, 2):
+                for j, h in enumerate(PIV_COLS, 1):
+                    ws.cell(i, j, row[h]).font = F
+            add_table(ws, f'Dati{k}', f'A1:F{len(PIV) + 1}')
+            ncols = 8
         elif typ == 'ch':
-            g = chart_sheet()
-            r0 = extra_sheets['graf_row']
-            g.cell(r0, 1, f"Esercizio {ex['id']}").font = FB
             d = ex['data']
             if 'points' in d:
-                g.cell(r0 + 1, 1, ex.get('xl', 'X')).font = FB
-                g.cell(r0 + 1, 2, ex.get('yl', 'Y')).font = FB
-                for i, (x, y) in enumerate(d['points']):
-                    g.cell(r0 + 2 + i, 1, x).font = F
-                    g.cell(r0 + 2 + i, 2, y).font = F
-                rows = len(d['points'])
-                ncol = 2
+                ws['A1'], ws['B1'] = ex.get('xl', 'X'), ex.get('yl', 'Y')
+                for i, (x, y) in enumerate(d['points'], 2):
+                    ws.cell(i, 1, x).font = F
+                    ws.cell(i, 2, y).font = F
+                cols = 2
             else:
-                g.cell(r0 + 1, 1, '')
-                for j, s in enumerate(d['series']):
-                    g.cell(r0 + 1, 2 + j, s['name'] + (f" ({ex['unit']})" if ex.get('unit') else '')).font = FB
-                for i, lab_ in enumerate(d['labels']):
-                    g.cell(r0 + 2 + i, 1, lab_).font = F
-                    for j, s in enumerate(d['series']):
-                        g.cell(r0 + 2 + i, 2 + j, s['values'][i]).font = F
-                rows = len(d['labels'])
-                ncol = 1 + len(d['series'])
-            blk = f"A{r0 + 1}:{get_column_letter(ncol)}{r0 + 1 + rows}"
-            extra_sheets['graf_row'] = r0 + rows + 4
-            consegna = f"Foglio «Grafici», dati in {blk}. {ex['q']} Crea il grafico in Excel e scegli qui il tipo."
-            chart_dv.add(risposta_cell)
-            risposta_cell.fill = YELLOW
-            risposta_cell.border = TGBOX
-            stato = chart_ok_formula(risposta_cell.coordinate, ex['ok'])
-            sol_rows.append((ex['id'], ex['title'], 'grafico', ' oppure '.join(CHART_NAMES[o] for o in ex['ok']) + '. ' + ex['why']))
+                for j, s in enumerate(d['series'], 2):
+                    ws.cell(1, j, s['name'] + (f" ({ex['unit']})" if ex.get('unit') else ''))
+                for i, lab in enumerate(d['labels'], 2):
+                    ws.cell(i, 1, lab).font = F
+                    for j, s in enumerate(d['series'], 2):
+                        ws.cell(i, j, s['values'][i - 2]).font = F
+                cols = 1 + len(d['series'])
+            for j in range(1, cols + 1):
+                ws.cell(1, j).font, ws.cell(1, j).fill = FB, GREY
+            ncols = 8
         elif typ == 'chfix':
-            g = chart_sheet()
-            r0 = extra_sheets['graf_row']
-            g.cell(r0, 1, f"Esercizio {ex['id']}").font = FB
-            g.cell(r0 + 1, 2, 'Ore').font = FB
-            for i, (lab_, v) in enumerate(zip(['Uffici Nord', 'Villa Lago', 'Scuola Parma', 'Casa Corte'], [38, 73, 48, 58])):
-                g.cell(r0 + 2 + i, 1, lab_).font = F
-                g.cell(r0 + 2 + i, 2, v).font = F
+            ws['B1'] = 'Ore'
+            ws['B1'].font = FB
+            for i, (lab, v) in enumerate(zip(['Uffici Nord', 'Villa Lago', 'Scuola Parma', 'Casa Corte'], [38, 73, 48, 58]), 2):
+                ws.cell(i, 1, lab).font = F
+                ws.cell(i, 2, v).font = F
             ch = BarChart3D()
             ch.type = 'bar'
             ch.title = 'Grafico 1'
             ch.varyColors = True
-            ch.add_data(Reference(g, min_col=2, min_row=r0 + 1, max_row=r0 + 5), titles_from_data=True)
-            ch.set_categories(Reference(g, min_col=1, min_row=r0 + 2, max_row=r0 + 5))
-            ch.width, ch.height = 16, 8
+            ch.add_data(Reference(ws, min_col=2, min_row=1, max_row=5), titles_from_data=True)
+            ch.set_categories(Reference(ws, min_col=1, min_row=2, max_row=5))
+            ch.width, ch.height = 15, 7.5
             ch.roundedCorners = False
             ch.x_axis.delete = False
             ch.y_axis.delete = False
-            g.add_chart(ch, f'D{r0}')
-            extra_sheets['graf_row'] = r0 + 18
-            consegna = ("Foglio «Grafici»: c'è un grafico uscito «di default» (3D, colori a caso, legenda inutile). "
-                        "Sistemalo in Excel con il pulsante + e il pannello Formato: titolo che dica il messaggio, barre ordinate dalla più lunga, "
-                        "etichette dati, un solo colore con una barra evidenziata, via griglia, asse dei valori, 3D e legenda. Poi scegli «Sì».")
-            yes_no.add(risposta_cell)
-            risposta_cell.fill = YELLOW
-            risposta_cell.border = TGBOX
-            stato = f'=IF({risposta_cell.coordinate}="Sì","✓ fatto","da fare")'
-        else:  # cf, dv, todo
-            if typ == 'cf':
-                consegna = (f"Foglio «{pname}». Seleziona {ex['range']}, poi Home > Formattazione condizionale > Nuova regola > "
-                            f"Utilizza una formula. {ex['q']}")
-                sol_rows.append((ex['id'], ex['title'], ex['range'], ex['sol']))
+            ws.add_chart(ch, 'D1')
+            ncols = 10
+
+        col_widths(ws)
+        start = last_row(ws) + 3
+        if typ == 'chfix':
+            start = max(start, 18)
+        b = Block(ws, start, ncols)
+        b.title(f"Esercizio {k} di {total} · {LIVELLO[ex['d']]} · {re.sub(r'^Sfida: ', '', ex['title'])}")
+
+        if not typ:
+            copy = expand(ex.get('copy'))
+            b.row('Consegna', consegna)
+            b.row('Dove', f"Scrivi la formula nella cella gialla {ex['target']}" + (f", poi copiala fino a {copy[-1]}." if copy else '.'))
+            if tname and tname != 'Registro':
+                b.row('Attenzione', f"In questo foglio la tabella si chiama «{tname}»: in un file ogni tabella ha un nome diverso. Dove la consegna dice Registro, scrivi {tname} (per esempio {tname}[Ore]).")
+            b.status(formula_status(ex))
+            sol = re.sub(r'\bRegistro\b', tname, ex['sol']) if tname else ex['sol']
+            sols.append((k, ex['title'], ex['target'], sol))
+        elif typ == 'lab':
+            b.row('Consegna', 'Le larghezze dei locali sono in A2:A5, le lunghezze in B1:E1. Scrivi in B2 una sola formula che moltiplica larghezza per lunghezza e copiala in tutto B2:E5: ogni cella deve dare la superficie. Parti da =A2*B1 e usa F4 per mettere i $ dove servono.')
+            conds = ','.join(cell_ok(f'{get_column_letter(cc)}{rr}', w * l) for rr, w in zip(range(2, 6), [2.5, 3, 3.5, 4]) for cc, l in zip(range(2, 6), [3, 4, 5, 6]))
+            b.status(f'=IF(NOT(_xlfn.ISFORMULA(B2)),"da fare",IF(AND({conds}),"✓ giusto","✗ qualche cella è sbagliata: controlla i $"))')
+            hint = 'Le larghezze stanno sempre in colonna A, le lunghezze sempre in riga 1: quale parte di ogni riferimento deve restare ferma?'
+            sols.append((k, ex['title'], 'B2', '=$A2*B$1'))
+        elif typ == 'flt':
+            b.row('Consegna', 'Usa le frecce dei filtri della tabella qui sopra. ' + consegna.replace('della tabella qui sotto', 'della tabella'))
+            b.row('Come', 'Ordina e filtra con le frecce nelle intestazioni. La riga totali si accende da Struttura tabella > Riga Totale: somma solo le righe visibili.')
+            a = b.answer()
+            b.status(answer_status(a.coordinate, ex['answer']))
+            sols.append((k, ex['title'], 'filtri', f"Risposta: {ex['answer']}"))
+        elif typ == 'pv':
+            w = ex['want']
+            parts = [f"Righe: {w['rows']}"]
+            if w.get('cols'):
+                parts.append(f"Colonne: {w['cols']}")
+            parts.append(f"Valori: {w['agg']} di {'un campo qualsiasi' if w['val'] == '*' else w['val']}")
+            if w.get('filter'):
+                parts.append(f"Filtri: {w['filter']} = {w['fval']}")
+            if w.get('pct'):
+                parts.append('Mostra valori come: % del totale complessivo')
+            b.row('Consegna', f"{ex['q']} Poi rispondi: {ex['ask']['q']}")
+            b.row('Come', 'Clicca una cella della tabella qui sopra, poi Inserisci > Tabella pivot > Foglio di lavoro esistente e scegli la cella H1. Trascina i campi nelle aree.')
+            a = b.answer()
+            b.status(answer_status(a.coordinate, ex['ask']['a']))
+            sols.append((k, ex['title'], 'pivot', '; '.join(parts) + f". Risposta: {ex['ask']['a']}"))
+        elif typ == 'ch':
+            b.row('Consegna', consegna)
+            b.row('Come', 'Seleziona i dati qui sopra, intestazioni comprese, e scegli Inserisci > Grafici. Prova più tipi, poi scegli qui sotto quello più adatto.')
+            a = b.answer('Tipo scelto')
+            dv = DataValidation(type='list', formula1='"' + ','.join(CHART_NAMES.values()) + '"', allow_blank=True)
+            ws.add_data_validation(dv)
+            dv.add(a)
+            conds = ','.join(f'{a.coordinate}={xl_str(CHART_NAMES[o])}' for o in ex['ok'])
+            b.status(f'=IF({a.coordinate}="","da fare",IF(OR({conds}),"✓ va bene","✗ non è il più adatto: riprova"))')
+            sols.append((k, ex['title'], 'grafico', ' oppure '.join(CHART_NAMES[o] for o in ex['ok']) + '. ' + ex['why']))
+        else:
+            if typ == 'chfix':
+                consegna = ('Il grafico qui sopra è uscito «di default». Sistemalo con il pulsante + accanto al grafico e il pannello Formato: '
+                            'titolo che dica il messaggio, barre ordinate dalla più lunga, etichette dati, un solo colore con una barra evidenziata, '
+                            'via griglia, asse dei valori, effetto 3D e legenda.')
+                sols.append((k, ex['title'], 'grafico', 'Titolo con il messaggio, barre ordinate, etichette dati, un colore solo con la barra principale evidenziata; niente 3D, legenda, griglia, asse dei valori e sfondo.'))
+            elif typ == 'cf':
+                consegna = f"Seleziona {ex['range']}, poi Home > Formattazione condizionale > Nuova regola > Utilizza una formula. {consegna}"
+                sols.append((k, ex['title'], ex['range'], ex['sol']))
             elif typ == 'dv':
-                consegna = f"Foglio «{pname}». Dati > Convalida dati. {ex['q']}"
+                consegna = f'Dati > Convalida dati. {consegna}'
                 w = ex['want']
-                sol = {'Elenco': 'Consenti: Elenco · Origine: =$J$2:$J$6',
-                       'Numero intero': 'Consenti: Numero intero · Dati: tra · Minimo 1 · Massimo 500 · più un messaggio di errore',
-                       'Personalizzato': f"Consenti: Personalizzato · Formula: {w.get('formula', '')}"}[w['allow']]
-                sol_rows.append((ex['id'], ex['title'], 'convalida', sol))
+                sols.append((k, ex['title'], 'convalida', {'Elenco': 'Consenti: Elenco · Origine: =$J$2:$J$6',
+                                                           'Numero intero': 'Consenti: Numero intero · Dati: tra · Minimo 1 · Massimo 500 · più un messaggio di errore',
+                                                           'Personalizzato': f"Consenti: Personalizzato · Formula: {w.get('formula', '')}"}[w['allow']]))
             else:
-                consegna = 'Nel foglio «' + (pname or '') + '»:\n' + '\n'.join(f'{i}. {s}' for i, s in enumerate(ex['steps'], 1))
-            consegna += ' Quando hai finito scegli «Sì».' if typ != 'todo' else '\nQuando hai finito tutti i passi scegli «Sì».'
-            yes_no.add(risposta_cell)
-            risposta_cell.fill = YELLOW
-            risposta_cell.border = TGBOX
-            stato = f'=IF({risposta_cell.coordinate}="Sì","✓ fatto","da fare")'
+                consegna = 'Costruisci la dashboard con i dati di questo foglio:\n' + '\n'.join(f'{i}. {s}' for i, s in enumerate(ex['steps'], 1))
+            b.row('Consegna', consegna)
+            a = b.answer('Fatto?')
+            dv = DataValidation(type='list', formula1='"Sì,No"', allow_blank=True)
+            ws.add_data_validation(dv)
+            dv.add(a)
+            b.status(f'=IF({a.coordinate}="Sì","✓ fatto","da fare: quando hai finito scegli Sì")')
+        if hint:
+            b.row('Suggerimento', hint, font=FHINT)
 
-        vals = [k, LIVELLO[ex['d']], ex['title'], consegna, cella, copia, None, stato, ex.get('hint', '')]
-        for j, v in enumerate(vals, 1):
-            if j == 7:
-                continue
-            c = ws.cell(r, j, v)
-            if j != 8 and isinstance(v, str) and v.startswith('='):
-                c.data_type = 's'
-                c.quotePrefix = True
-            c.font = FB if j in (3, 8) else F
-            c.alignment = WRAP
-        risposta_cell.font = F
-        risposta_cell.alignment = WRAP
-        for j in range(1, 10):
-            ws.cell(r, j).border = BOX
-        r += 1
+    # fogli di dati della Tavola 10: le formule degli esercizi li leggono
+    for o in T.get('others', []):
+        ws = wb.create_sheet(o['name'])
+        ws.sheet_properties.tabColor = '11804A'
+        write_cells(ws, {}, o['cells'])
+        col_widths(ws)
+        ws.freeze_panes = 'A2'
 
-    last = r - 1
-    rng = f'H{head_row + 1}:H{last}'
-    ws.conditional_formatting.add(rng, FormulaRule(formula=[f'LEFT(H{head_row + 1},1)="✓"'], font=Font(color='11804A', bold=True), fill=PatternFill('solid', fgColor='E6F5EC')))
-    ws.conditional_formatting.add(rng, FormulaRule(formula=[f'LEFT(H{head_row + 1},1)="✗"'], font=Font(color='C2342A', bold=True), fill=PatternFill('solid', fgColor='FCEBEA')))
-    ws['H2'] = f'=COUNTIF({rng},"✓*")&" di {last - head_row} completati"'
-    ws['H2'].font = Font(name=FONT, size=12, bold=True, color='2340D0')
-    ws.freeze_panes = ws.cell(head_row + 1, 1)
-
-    # soluzioni (come testo, per non svelarle nella griglia)
     so = wb.create_sheet('Soluzioni')
-    so['A1'] = 'Soluzioni: guardale solo dopo averci provato.'
-    so['A1'].font = FB
-    for j, h in enumerate(['Esercizio', 'Titolo', 'Dove', 'Soluzione'], 1):
+    so.sheet_properties.tabColor = 'C2342A'
+    so['A1'] = f'Tavola {n} · Soluzioni. Guardale solo dopo averci provato davvero.'
+    so['A1'].font = Font(name=FONT, size=12, bold=True)
+    for j, h in enumerate(['Foglio', 'Esercizio', 'Dove', 'Soluzione'], 1):
         c = so.cell(3, j, h)
         c.font, c.fill = FH, BLUE
-    for i, row in enumerate(sol_rows, 4):
+    for i, row in enumerate(sols, 4):
         for j, v in enumerate(row, 1):
-            c = so.cell(i, j, v)
-            if isinstance(v, str) and v.startswith('='):
-                c.data_type = 's'
-                c.quotePrefix = True
-            c.font = F
+            c = so.cell(i, j)
+            as_text(c, v)
+            c.font = Font(name='Consolas', size=10) if j == 4 else F
             c.alignment = WRAP
-    for col, w in zip('ABCD', [11, 32, 12, 80]):
+            c.border = BOX
+    for col, w in zip('ABCD', [8, 34, 12, 90]):
         so.column_dimensions[col].width = w
-    so.sheet_state = 'visible'
 
     for wsx in wb.worksheets:
         wsx.sheet_view.zoomScale = 110
@@ -454,6 +460,7 @@ def build(n, T, PIV, out_dir):
         wsx.page_setup.fitToWidth = 1
         wsx.page_setup.fitToHeight = 0
         wsx.sheet_properties.pageSetUpPr.fitToPage = True
+    wb.active = 0
     path = out_dir / f'tavola-{n}.xlsx'
     wb.save(path)
     return path
@@ -463,6 +470,8 @@ def main():
     data = json.load(open(sys.argv[1]))
     out_dir = Path(__file__).resolve().parent.parent / 'sito-excel' / 'excel'
     out_dir.mkdir(exist_ok=True)
+    for old in out_dir.glob('tavola-*.xlsx'):
+        old.unlink()
     for T in data['T']:
         print(build(T['n'], T, data['PIV'], out_dir))
 

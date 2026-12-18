@@ -4,8 +4,8 @@ const X = window.XL;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DL = { 1: 'Base', 2: 'Allenamento', 3: 'Sfida' };
-const DUR = ['60–75 min', '60 min', '75 min', '75 min', '75–90 min', '60–75 min', '60 min', '60–75 min', '45–60 min', '90–120 min'];
-const TITLES = [['Le basi', 'Celle, formule, $ e F4'], ['Somme e conteggi', 'SOMMA, MEDIA, CONTA'], ['Con condizioni', 'SOMMA.SE, CONTA.PIÙ.SE'], ['Logica', 'SE, PIÙ.SE, E/O, SE.ERRORE'], ['Cercare dati', 'CERCA.VERT, CERCA.X, INDICE'], ['Formattazione', 'Formati, regole, convalida'], ['Tabelle', 'Ctrl+T, filtri, totali'], ['Tabelle pivot', 'Righe, colonne, valori'], ['Grafici', 'Quale, come, pulizia'], ['Progetto finale', 'La dashboard dello studio']];
+const DUR = ['60–75 min', '60 min', '75 min', '75 min', '75–90 min', '60–75 min', '60 min', '60–75 min', '45–60 min', '90–120 min', '75–90 min'];
+const TITLES = [['Le basi', 'Celle, formule, $ e F4'], ['Somme e conteggi', 'SOMMA, MEDIA, CONTA'], ['Con condizioni', 'SOMMA.SE, CONTA.PIÙ.SE'], ['Logica', 'SE, PIÙ.SE, E/O, SE.ERRORE'], ['Cercare dati', 'CERCA.VERT, CERCA.X, INDICE'], ['Formattazione', 'Formati, regole, convalida'], ['Tabelle', 'Ctrl+T, filtri, totali'], ['Tabelle pivot', 'Righe, colonne, valori'], ['Grafici', 'Quale, come, pulizia'], ['Progetto finale', 'La dashboard dello studio'], ['Più fogli', 'Riferimenti tra fogli, ripasso SE e SOMMA.PIÙ.SE']];
 
 /* ---------- state ---------- */
 const KEY = 'excel-corso:' + (window.__UID || 'locale');
@@ -19,6 +19,9 @@ T.forEach((t, n) => t.ex.forEach((ex, i) => { EXI[ex.id] = { n, ex, i }; }));
 const items = n => [...T[n].ex.map(e => e.id), ...T[n].quiz.map((_, i) => `q${n}-${i}`)];
 const expand = r => { if (!r) return []; const [a, b] = r.split(':').map(X.splitRef); const o = []; for (let i = a.r; i <= b.r; i++) for (let c = a.c; c <= b.c; c++) o.push(X.colName(c) + i); return o; };
 const baseCells = sh => { const c = {}; sh.rows.forEach((r, i) => r.forEach((v, j) => { if (v !== undefined) c[X.colName(j) + (i + 1)] = v; })); return Object.assign(c, sh.extra || {}); };
+const SHEETS = {}; // celle degli altri fogli di ogni tavola: { n: { 'Registro': {A1:…}, … } }
+T.forEach((t, n) => { SHEETS[n] = {}; ((t.sheet && t.sheet.others) || []).forEach(o => { SHEETS[n][o.name] = baseCells(o); }); });
+const OTHER = (n, name) => ((T[n].sheet && T[n].sheet.others) || []).find(o => o.name === name);
 const SNAP = {};
 T.forEach(t => {
   if (!t.sheet) return;
@@ -28,7 +31,7 @@ T.forEach(t => {
     SNAP[ex.id] = { ...cells };
     if (ex.type === 'cf') continue;
     const t0 = X.splitRef(ex.target);
-    for (const c of [ex.target, ...expand(ex.copy)]) { const o = X.splitRef(c); const r = X.run(X.shift(ex.sol, o.r - t0.r, o.c - t0.c), { cells, row: o.r, tables: t.sheet.tables }); cells[c] = r.e ? '#' + r.e.code.replace('#', '') : r.v; }
+    for (const c of [ex.target, ...expand(ex.copy)]) { const o = X.splitRef(c); const r = X.run(X.shift(ex.sol, o.r - t0.r, o.c - t0.c), { cells, row: o.r, tables: t.sheet.tables, sheets: SHEETS[T.indexOf(t)] }); cells[c] = r.e ? '#' + r.e.code.replace('#', '') : r.v; }
   }
 });
 
@@ -73,8 +76,24 @@ const show = (sh, a, v) => {
 
 /* ---------- formula + cf exercises ---------- */
 const HDRC = new Map(); const HDR = sh => { if (!HDRC.has(sh)) HDRC.set(sh, new Set((sh.hdr || []).flatMap(expand))); return HDRC.get(sh); };
+const VIEW = {}; // foglio mostrato per ogni esercizio (null = il foglio dell'esercizio)
+const sheetRef = name => /^[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9._]*$/.test(name) ? name : `'${name.replace(/'/g, "''")}'`;
+function otherHTML(ex, o) {
+  const cells = SHEETS[EXI[ex.id].n][o.name]; const f = (S.inp[ex.id] || '').trim(); const rc = refColors(f, o.name, cells);
+  let nr = 1; for (const k of Object.keys(cells)) nr = Math.max(nr, X.splitRef(k).r);
+  let h = '<thead><tr><th></th>' + Array.from({ length: o.cols }, (_, j) => `<th data-col="${X.colName(j)}">${X.colName(j)}</th>`).join('') + '</tr></thead><tbody>';
+  for (let r = 1; r <= nr; r++) {
+    h += `<tr><th>${r}</th>`;
+    for (let j = 0; j < o.cols; j++) { const a = X.colName(j) + r, v = cells[a]; const cl = []; if (r === 1 && typeof v === 'string' && v) cl.push('hd'); if (typeof v === 'number') cl.push('num'); if (a in rc) cl.push('rf rf' + rc[a]); h += `<td data-a="${a}" class="${cl.join(' ')}">${esc(v === undefined ? '' : X.fmt(v))}</td>`; }
+    h += '</tr>';
+  }
+  return h + '</tbody>';
+}
+const tabsHTML = ex => { const sh = T[EXI[ex.id].n].sheet; if (!sh.others) return ''; const cur = VIEW[ex.id] || sh.name; return [sh.name, ...sh.others.map(o => o.name)].map(nm => `<button class="tab${nm === cur ? ' on' : ''}" data-tab="${ex.id}" data-s="${esc(nm)}">${esc(nm)}</button>`).join(''); };
 function gridHTML(ex) {
-  const { n } = EXI[ex.id]; const sh = T[n].sheet; const cells = { ...SNAP[ex.id] };
+  const { n } = EXI[ex.id]; const sh = T[n].sheet;
+  if (VIEW[ex.id] && OTHER(n, VIEW[ex.id])) return otherHTML(ex, OTHER(n, VIEW[ex.id]));
+  const cells = { ...SNAP[ex.id] };
   const f = (S.inp[ex.id] || '').trim(); const vals = {}, hl = {};
   if (ex.type === 'cf') {
     const cr = expand(ex.range), t0 = X.splitRef(ex.range.split(':')[0]);
@@ -82,13 +101,13 @@ function gridHTML(ex) {
   } else {
     const t0 = X.splitRef(ex.target);
     for (const c of [ex.target, ...expand(ex.copy)]) { delete cells[c]; }
-    if (f.startsWith('=')) for (const c of [ex.target, ...expand(ex.copy)]) { const o = X.splitRef(c); const r = X.run(X.shift(f, o.r - t0.r, o.c - t0.c), { cells, row: o.r, tables: sh.tables }); vals[c] = r; if (!r.e) cells[c] = r.v; }
+    if (f.startsWith('=')) for (const c of [ex.target, ...expand(ex.copy)]) { const o = X.splitRef(c); const r = X.run(X.shift(f, o.r - t0.r, o.c - t0.c), { cells, row: o.r, tables: sh.tables, sheets: SHEETS[n] }); vals[c] = r; if (!r.e) cells[c] = r.v; }
   }
   const tg = ex.type === 'cf' ? [] : [ex.target, ...expand(ex.copy)];
   let nr = 1; for (const k of Object.keys(cells).concat(tg)) nr = Math.max(nr, X.splitRef(k).r);
   const tb = (sh.tables || [])[0];
-  const rc = {}; refsIn(f).forEach(([a, b], k) => { try { for (const c of rangeCells(a, b)) if (!(c in rc)) rc[c] = k % 4; } catch (e) {} });
-  let h = '<thead><tr><th></th>' + Array.from({ length: sh.cols }, (_, j) => `<th>${X.colName(j)}</th>`).join('') + '</tr></thead><tbody>';
+  const rc = refColors(f, null, cells);
+  let h = '<thead><tr><th></th>' + Array.from({ length: sh.cols }, (_, j) => `<th data-col="${X.colName(j)}">${X.colName(j)}</th>`).join('') + '</tr></thead><tbody>';
   for (let r = 1; r <= nr; r++) {
     h += `<tr><th>${r}</th>`;
     for (let j = 0; j < sh.cols; j++) {
@@ -127,7 +146,7 @@ function checkF(ex, f) {
     const t0 = X.splitRef(ex.target); const cells = { ...base }, ref = { ...base };
     for (const c of [ex.target, ...expand(ex.copy)]) { delete cells[c]; delete ref[c]; }
     for (const c of [ex.target, ...expand(ex.copy)]) {
-      const o = X.splitRef(c), ctx = { row: o.r, tables: sh.tables };
+      const o = X.splitRef(c), ctx = { row: o.r, tables: sh.tables, sheets: SHEETS[n] };
       const u = X.run(X.shift(f, o.r - t0.r, o.c - t0.c), { ...ctx, cells }); const r = X.run(X.shift(ex.sol, o.r - t0.r, o.c - t0.c), { ...ctx, cells: ref });
       if (!u.e) cells[c] = u.v; if (!r.e) ref[c] = r.v;
       if (!X.same(u, r)) {
@@ -147,14 +166,31 @@ function renderF(ex) {
   <div class="fx"><span class="nm">${ex.type === 'cf' ? 'Regola su ' + ex.range : ex.target}</span><span class="fi">fx</span><input id="in-${ex.id}" data-f="${ex.id}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="=" aria-label="Formula"></div>
   <div class="pthint">Come in Excel: dopo =, ( o ; clicca una cella o trascina per un intervallo. F4 mette i $.</div>
   ${tb ? `<div class="tname">Tabella: <b>${tb.name}</b> (intestazioni in blu)</div>` : ''}
-  <div class="grid scroll"><table class="xl" id="g-${ex.id}"></table></div>
+  <div class="grid scroll${sh.others ? ' tall' : ''}"><table class="xl" id="g-${ex.id}"></table></div>${sh.others ? `<div class="tabs" id="tabs-${ex.id}" role="tablist" aria-label="Fogli"></div>` : ''}
   ${actions(ex.id, `<button class="btn" data-a="s" data-id="${ex.id}">Mostra soluzione</button>`)}</div>`;
 }
-const paintF = id => { const g = $('g-' + id); if (g) g.innerHTML = gridHTML(EXI[id].ex); };
+const paintF = id => { const g = $('g-' + id); if (g) g.innerHTML = gridHTML(EXI[id].ex); const tb = $('tabs-' + id); if (tb) tb.innerHTML = tabsHTML(EXI[id].ex); };
 
 /* ---------- puntamento celle (come in Excel: clic o trascina mentre scrivi la formula) ---------- */
-const REFRX = /("[^"]*")|(\[[^\]]*\])|(?<![A-Za-zÀ-ÿ._$])(\$?[A-Za-z]{1,3}\$?\d+)(?::(\$?[A-Za-z]{1,3}\$?\d+))?(?![A-Za-z0-9(\[_])/g;
-const refsIn = f => { const o = []; if (!f.startsWith('=')) return o; let m; REFRX.lastIndex = 0; while ((m = REFRX.exec(f))) { if (m[3]) o.push([m[3], m[4] || m[3]]); } return o; };
+const REFRX = /("[^"]*")|(\[[^\]]*\])|(?:(?:'((?:[^']|'')+)'|([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9._]*))!)?(?<![A-Za-zÀ-ÿ._$])(\$?[A-Za-z]{1,3}(?:\$?\d+)?)(?::(\$?[A-Za-z]{1,3}(?:\$?\d+)?))?(?![A-Za-z0-9(\[_!])/g;
+// riferimenti nella formula: [foglio (null = questo), da, a, colonna intera?]
+const refsIn = f => {
+  const o = []; if (!f.startsWith('=')) return o; let m; REFRX.lastIndex = 0;
+  while ((m = REFRX.exec(f))) {
+    if (!m[5]) continue; const a = m[5].replace(/\$/g, '').toUpperCase(), b = (m[6] || m[5]).replace(/\$/g, '').toUpperCase();
+    const sh = m[3] ? m[3].replace(/''/g, "'") : m[4] || null; const da = /\d/.test(a), db = /\d/.test(b);
+    if (da && db) o.push([sh, a, b, false]); else if (!da && !db && m[6]) o.push([sh, a, b, true]);
+  }
+  return o;
+};
+function refColors(f, sheet, cells) { // celle da colorare nel foglio mostrato
+  const rc = {}; let nr = 1; for (const k of Object.keys(cells)) nr = Math.max(nr, X.splitRef(k).r);
+  refsIn(f).forEach(([sh, a, b, col], k) => {
+    if ((sh || null) !== sheet && !(sh && sheet && sh.toLowerCase() === sheet.toLowerCase())) return;
+    try { for (const c of col ? rangeCells(a + '1', b + nr) : rangeCells(a, b)) if (!(c in rc)) rc[c] = k % 4; } catch (e) {}
+  });
+  return rc;
+}
 const rangeCells = (a, b) => { const p = X.splitRef(a), q = X.splitRef(b); const o = []; for (let r = Math.min(p.r, q.r); r <= Math.max(p.r, q.r); r++) for (let c = Math.min(p.c, q.c); c <= Math.max(p.c, q.c); c++) o.push(X.colName(c) + r); return o; };
 let PT = null; // { id, s, e, a, b, val } = riferimento inserito col mouse, ancora sostituibile
 const canPoint = (inp, id) => {
@@ -162,8 +198,11 @@ const canPoint = (inp, id) => {
   if (PT && PT.id === id && PT.val === v && inp.selectionStart === PT.e) return true;
   return /[=(;,+\-*/^&<>]$/.test(v.slice(0, inp.selectionStart).trimEnd());
 };
-function pointTo(id, a, b) {
-  const inp = $('in-' + id); const ref = a === b ? a : (() => { const p = X.splitRef(a), q = X.splitRef(b); return X.colName(Math.min(p.c, q.c)) + Math.min(p.r, q.r) + ':' + X.colName(Math.max(p.c, q.c)) + Math.max(p.r, q.r); })();
+function pointTo(id, a, b, col) {
+  const inp = $('in-' + id); let ref;
+  if (col) { const p = X.colIdx(a), q = X.colIdx(b); ref = X.colName(Math.min(p, q)) + ':' + X.colName(Math.max(p, q)); }
+  else ref = a === b ? a : (() => { const p = X.splitRef(a), q = X.splitRef(b); return X.colName(Math.min(p.c, q.c)) + Math.min(p.r, q.r) + ':' + X.colName(Math.max(p.c, q.c)) + Math.max(p.r, q.r); })();
+  if (VIEW[id] && VIEW[id] !== T[EXI[id].n].sheet.name) ref = sheetRef(VIEW[id]) + '!' + ref;
   let s, e;
   if (PT && PT.id === id && PT.val === inp.value) { s = PT.s; e = PT.e; } else { s = inp.selectionStart; e = inp.selectionEnd; }
   inp.value = inp.value.slice(0, s) + ref + inp.value.slice(e);
@@ -172,18 +211,22 @@ function pointTo(id, a, b) {
   S.inp[id] = inp.value; save(); paintF(id);
 }
 let DRAG = null;
-const cellAt = (x, y) => { const td = document.elementFromPoint(x, y)?.closest('td[data-a]'); return td && td.closest('table[id^="g-"]') ? td : null; };
+const cellAt = (x, y, col) => { const td = document.elementFromPoint(x, y)?.closest(col ? 'th[data-col]' : 'td[data-a]'); return td && td.closest('table[id^="g-"]') ? td : null; };
 document.addEventListener('pointerdown', e => {
-  const td = e.target.closest && e.target.closest('td[data-a]'); if (!td) return;
+  const tab = e.target.closest && e.target.closest('[data-tab]');
+  if (tab) { const inp = $('in-' + tab.dataset.tab); if (document.activeElement === inp) e.preventDefault(); return; } // cambiare foglio non chiude la formula
+  const td = e.target.closest && e.target.closest('td[data-a], th[data-col]'); if (!td) return;
   const g = td.closest('table[id^="g-"]'); if (!g) return; const id = g.id.slice(2); const inp = $('in-' + id);
   if (document.activeElement !== inp || !canPoint(inp, id)) return;
   e.preventDefault(); // la barra fx resta attiva, come in Excel
-  pointTo(id, td.dataset.a, td.dataset.a);
-  if (e.pointerType === 'mouse') DRAG = { id, a: td.dataset.a, b: td.dataset.a };
+  const col = td.tagName === 'TH', k = col ? td.dataset.col : td.dataset.a;
+  pointTo(id, k, k, col);
+  if (e.pointerType === 'mouse') DRAG = { id, a: k, b: k, col };
 });
 document.addEventListener('pointermove', e => {
-  if (!DRAG) return; const td = cellAt(e.clientX, e.clientY); if (!td || td.closest('table').id !== 'g-' + DRAG.id) return;
-  if (td.dataset.a !== DRAG.b) { DRAG.b = td.dataset.a; pointTo(DRAG.id, DRAG.a, DRAG.b); }
+  if (!DRAG) return; const td = cellAt(e.clientX, e.clientY, DRAG.col); if (!td || td.closest('table').id !== 'g-' + DRAG.id) return;
+  const k = DRAG.col ? td.dataset.col : td.dataset.a;
+  if (k !== DRAG.b) { DRAG.b = k; pointTo(DRAG.id, DRAG.a, DRAG.b, DRAG.col); }
 });
 document.addEventListener('pointerup', () => { DRAG = null; });
 document.addEventListener('keydown', e => { // F4 sul riferimento vicino al cursore: A1 → $A$1 → A$1 → $A1 → A1
@@ -426,17 +469,16 @@ function renderEx(ex) {
 const placed = new Set([...document.querySelectorAll('[data-ex]')].map(e => e.dataset.ex));
 document.querySelectorAll('[data-ex]').forEach(el => { el.outerHTML = renderEx(EXI[el.dataset.ex].ex); });
 document.querySelectorAll('[data-block]').forEach(el => {
-  const n = +el.dataset.block; const t = T[n];
-  let h = `<div class="xdl"><div><b>Fai gli esercizi anche in Excel</b><span>Scarica il file della Tavola ${n}: stessi esercizi, celle gialle da compilare e verifica automatica nel foglio «Esercizi».</span></div><a class="btn p" href="excel/tavola-${n}.xlsx" download="Tavola ${n} - ${TITLES[n][0]}.xlsx">Scarica il file Excel</a></div>`;
+  const n = +el.dataset.block; const t = T[n]; let h = '';
   const d1 = t.ex.filter(e => e.d === 1 && !placed.has(e.id)), d2 = t.ex.filter(e => e.d === 2 && !placed.has(e.id)), d3 = t.ex.filter(e => e.d === 3 && !placed.has(e.id));
   if (d1.length) h += `<div class="blk"><h3>Esercizi base</h3><span>Ti dico quale funzione usare.</span></div>` + d1.map(renderEx).join('');
   if (d2.length) h += `<div class="blk"><h3>Allenamento</h3><span>Ti dico cosa calcolare: la funzione e gli intervalli li scegli tu.</span></div>` + d2.map(renderEx).join('');
   if (d3.length) h += `<div class="blk"><h3>Sfide del capo</h3><span>Richieste vere, senza indicazioni. Usa anche quello che hai visto nelle tavole prima.</span></div>` + d3.map(renderEx).join('');
   h += `<div class="blk"><h3>Collaudo della Tavola ${n}</h3><span>Cinque domande per chiudere la tavola.</span></div><div class="quiz">` + t.quiz.map((q, i) => `<div class="qq"><p>${i + 1}. ${esc(q.q)}</p><div class="opts">${q.o.map((o, j) => `<button data-q="${n}" data-i="${i}" data-j="${j}">${esc(o)}</button>`).join('')}</div><div class="why" id="w-${n}-${i}">${esc(q.w)}</div></div>`).join('') + '</div>';
-  h += `<div class="pn">${n > 0 ? `<a href="#tavola-${n - 1}">← Tavola ${n - 1}</a>` : '<a href="#pianta">← Pianta del corso</a>'}${n < 9 ? `<a class="nx" href="#tavola-${n + 1}">Tavola ${n + 1}: ${TITLES[n + 1][0]} →</a>` : '<a class="nx" href="#prontuario">Prontuario →</a>'}</div>`;
+  h += `<div class="pn">${n > 0 ? `<a href="#tavola-${n - 1}">← Tavola ${n - 1}</a>` : '<a href="#pianta">← Pianta del corso</a>'}${n < T.length - 1 ? `<a class="nx" href="#tavola-${n + 1}">Tavola ${n + 1}: ${TITLES[n + 1][0]} →</a>` : '<a class="nx" href="#prontuario">Prontuario →</a>'}</div>`;
   el.outerHTML = h;
 });
-document.querySelectorAll('[data-meta]').forEach(el => { const n = +el.dataset.meta; const c = d => T[n].ex.filter(e => e.d === d).length; el.innerHTML = `<span>Durata <b>${DUR[n]}</b></span><span>Base <b>${c(1)}</b> · Allenamento <b>${c(2)}</b></span><span>Sfide <b>${c(3)}</b> · Collaudo <b>${T[n].quiz.length}</b></span>`; });
+document.querySelectorAll('[data-meta]').forEach(el => { const n = +el.dataset.meta; el.closest('.cart').insertAdjacentHTML('afterend', `<div class="xdl"><div><b>Fai questa tavola anche in Excel</b><span>Un foglio per ogni esercizio, celle gialle da compilare e verifica automatica. Le soluzioni sono nell'ultimo foglio.</span></div><a class="btn p" href="excel/tavola-${n}.xlsx" download="Tavola ${n} - ${TITLES[n][0]}.xlsx">Scarica il file Excel</a></div>`); const c = d => T[n].ex.filter(e => e.d === d).length; el.innerHTML = `<span>Durata <b>${DUR[n]}</b></span><span>Base <b>${c(1)}</b> · Allenamento <b>${c(2)}</b></span><span>Sfide <b>${c(3)}</b> · Collaudo <b>${T[n].quiz.length}</b></span>`; });
 $('fEx').textContent = Object.keys(EXI).length; $('fQ').textContent = T.reduce((a, t) => a + t.quiz.length, 0);
 
 for (const id of Object.keys(EXI)) {
@@ -460,7 +502,7 @@ const verify = id => {
   else if (ex.type === 'pv') r = checkPv(ex);
   else if (ex.type === 'flt') r = ansOk($('fa-' + id).value, ex.answer) ? { ok: true } : { no: 'Non ancora. Controlla i filtri e rileggi la tabella.' };
   if (r.ok) { say(id, 'ok', ex.type === 'cf' ? 'Esatto: la regola colora le celle giuste in tutto l\'intervallo.' : ex.copy ? 'Esatto, e funziona anche in tutte le celle copiate.' : 'Esatto. Ottimo lavoro.'); done(id); } else say(id, 'no', r.no);
-  if (!ex.type || ex.type === 'cf') paintF(id);
+  VIEW[id] = null; if (!ex.type || ex.type === 'cf') paintF(id);
 };
 document.addEventListener('input', e => {
   const t = e.target;
@@ -490,6 +532,7 @@ document.addEventListener('click', e => {
     if (d.a === 'v') verify(id);
     if (d.a === 'h') say(id, 'hint', ex.hint);
     if (d.a === 's') { const inp = $('in-' + id); inp.value = ex.sol; S.inp[id] = ex.sol; save(); paintF(id); say(id, 'hint', 'Soluzione: ' + ex.sol + '  Ora prova a riscriverla da sola, poi rifalla in Excel senza guardare.'); } }
+  if (d.tab) { VIEW[d.tab] = d.s === T[EXI[d.tab].n].sheet.name ? null : d.s; if (PT && PT.id === d.tab) PT = null; paintF(d.tab); }
   if (d.lab) { st[+d.lab] = (st[+d.lab] + 1) % 4; lab(); }
   if (d.q !== undefined && d.i !== undefined && d.j !== undefined) { const n = +d.q, i = +d.i, j = +d.j; markQ(n, i, j); if (j === T[n].quiz[i].a) done(`q${n}-${i}`); }
   if (d.ct) { S.misc[d.ct] = d.k; save(); b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); drawAll(); const ex = EXI[d.ct].ex; if (ex.ok.includes(d.k)) { say(d.ct, 'ok', (d.k === ex.ok[0] ? 'Ottima scelta. ' : 'Va bene. ') + ex.why); done(d.ct); } else say(d.ct, 'no', CWHY[d.k] + ' Prova un altro tipo.'); }
@@ -522,7 +565,8 @@ const PR = [['SOMMA', 'SUM', 'Somma numeri e intervalli', '=SOMMA(D2:D11)', 1], 
   ['CONTA.SE', 'COUNTIF', 'Conta con un criterio', '=CONTA.SE(B2:B17;"Lia")', 2], ['SOMMA.SE', 'SUMIF', 'Somma con un criterio', '=SOMMA.SE(A2:A17;"Villa Lago";E2:E17)', 2], ['MEDIA.SE', 'AVERAGEIF', 'Media con un criterio', '=MEDIA.SE(B2:B17;"Giulia";E2:E17)', 2], ['CONTA.PIÙ.SE', 'COUNTIFS', 'Conta con più criteri', '=CONTA.PIÙ.SE(D2:D17;"Mar";C2:C17;"Esecutivo")', 2], ['SOMMA.PIÙ.SE', 'SUMIFS', 'Somma con più criteri (somma per prima)', '=SOMMA.PIÙ.SE(E2:E17;B2:B17;"Lia";D2:D17;"<>Gen")', 2], ['MEDIA.PIÙ.SE', 'AVERAGEIFS', 'Media con più criteri', '=MEDIA.PIÙ.SE(D2:D9;E2:E9;"In budget")', 3],
   ['SE', 'IF', 'Un risultato se vero, un altro se falso', '=SE(C2>B2;"Sforato";"In budget")', 3], ['E / O / NON', 'AND / OR / NOT', 'Combinano condizioni', '=SE(E(D2<0,5;C2>B2*0,4);"Verifica";"")', 3], ['PIÙ.SE', 'IFS', 'Tanti esiti senza nidificare', '=PIÙ.SE(A1>10;"Alto";A1>5;"Medio";VERO;"Basso")', 3], ['SE.ERRORE', 'IFERROR', 'Alternativa se c\'è un errore', '=SE.ERRORE(C2/B2;"n.d.")', 3],
   ['CERCA.VERT', 'VLOOKUP', 'Cerca nella prima colonna, restituisce a destra', '=CERCA.VERT(A12;$A$2:$E$9;2;FALSO)', 4], ['CERCA.X', 'XLOOKUP', 'Ricerca in qualsiasi direzione', '=CERCA.X(A12;A2:A9;C2:C9;"Non trovato")', 4], ['INDICE', 'INDEX', 'Valore in una posizione', '=INDICE(A2:A9;3)', 4], ['CONFRONTA', 'MATCH', 'Posizione di un valore', '=CONFRONTA("GRS60";A2:A9;0)', 4],
-  ['RIGHE', 'ROWS', 'Numero di righe di un intervallo o tabella', '=RIGHE(Registro)', 6], ['Tabella[Colonna]', 'Table[Column]', 'Colonna intera di una tabella', '=SOMMA(Registro[Ore])', 6], ['[@Colonna]', '[@Column]', 'Cella della stessa riga in tabella', '=[@Ore]*[@Tariffa]', 6], ['SUBTOTALE', 'SUBTOTAL', 'Calcola solo le righe visibili (riga totali)', '=SUBTOTALE(109;Registro[Ore])', 6]];
+  ['RIGHE', 'ROWS', 'Numero di righe di un intervallo o tabella', '=RIGHE(Registro)', 6], ['Tabella[Colonna]', 'Table[Column]', 'Colonna intera di una tabella', '=SOMMA(Registro[Ore])', 6], ['[@Colonna]', '[@Column]', 'Cella della stessa riga in tabella', '=[@Ore]*[@Tariffa]', 6], ['SUBTOTALE', 'SUBTOTAL', 'Calcola solo le righe visibili (riga totali)', '=SUBTOTALE(109;Registro[Ore])', 6],
+  ['Foglio!Cella', 'Sheet!Cell', 'Cella di un altro foglio (tra apici se il nome ha spazi)', "=Commesse!C2   ='Ore marzo'!B2", 10], ['Foglio!A:A', 'Sheet!A:A', 'Colonna intera di un altro foglio', '=SOMMA.SE(Registro!A:A;A6;Registro!E:E)', 10]];
 $('pront').innerHTML = PR.map(r => `<tr><td data-l="Funzione"><code>${esc(r[0])}</code></td><td data-l="Inglese">${esc(r[1])}</td><td data-l="Cosa fa">${esc(r[2])}</td><td data-l="Esempio"><code>${esc(r[3])}</code></td><td data-l="Tavola">${r[4]}</td></tr>`).join('');
 const KEYS = [['Alt + =', 'Somma automatica'], ['F4', 'Cicla i $ nei riferimenti'], ['F2', 'Modifica la cella'], ['Ctrl + Shift + ↓', 'Seleziona fino in fondo ai dati'], ['Ctrl + →', 'Salta all\'ultima cella piena'], ['Ctrl + Home', 'Torna in A1'], ['Ctrl + 1', 'Formato celle'], ['Ctrl + T', 'Crea tabella'], ['Ctrl + Shift + L', 'Attiva o disattiva i filtri'], ['Ctrl + D', 'Copia in basso'], ['Alt + F5', 'Aggiorna la pivot'], ['Alt + F1', 'Grafico immediato'], ['Ctrl + Z / Y', 'Annulla / ripeti']];
 $('keys').innerHTML = KEYS.map(k => `<tr><td data-l="Tasti"><code>${esc(k[0])}</code></td><td data-l="Cosa fa">${esc(k[1])}</td></tr>`).join('');
