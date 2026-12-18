@@ -426,7 +426,8 @@ function renderEx(ex) {
 const placed = new Set([...document.querySelectorAll('[data-ex]')].map(e => e.dataset.ex));
 document.querySelectorAll('[data-ex]').forEach(el => { el.outerHTML = renderEx(EXI[el.dataset.ex].ex); });
 document.querySelectorAll('[data-block]').forEach(el => {
-  const n = +el.dataset.block; const t = T[n]; let h = '';
+  const n = +el.dataset.block; const t = T[n];
+  let h = `<div class="xdl"><div><b>Fai gli esercizi anche in Excel</b><span>Scarica il file della Tavola ${n}: stessi esercizi, celle gialle da compilare e verifica automatica nel foglio «Esercizi».</span></div><a class="btn p" href="excel/tavola-${n}.xlsx" download="Tavola ${n} - ${TITLES[n][0]}.xlsx">Scarica il file Excel</a></div>`;
   const d1 = t.ex.filter(e => e.d === 1 && !placed.has(e.id)), d2 = t.ex.filter(e => e.d === 2 && !placed.has(e.id)), d3 = t.ex.filter(e => e.d === 3 && !placed.has(e.id));
   if (d1.length) h += `<div class="blk"><h3>Esercizi base</h3><span>Ti dico quale funzione usare.</span></div>` + d1.map(renderEx).join('');
   if (d2.length) h += `<div class="blk"><h3>Allenamento</h3><span>Ti dico cosa calcolare: la funzione e gli intervalli li scegli tu.</span></div>` + d2.map(renderEx).join('');
