@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel, tavola per tavola</title>
+<meta name="claude:search" content="Corso interattivo di Excel in italiano in dieci tavole, dalla prima formula alle tabelle pivot, con una pianta dell'edificio come mappa dei livelli. Si leggono lezioni brevi, si scrivono formule in mini fogli che si correggono da soli, si usano simulatori di convalida dati, filtri, pivot e grafici, e si risponde a quiz. Grafica pulita da studio di architettura, bianco, grafite e blu cianografia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning, calm and precise like a good studio's drawings
+   IDEA a set of architectural drawing sheets: each level is a "tavola" with its own title block, the course map is a floor plan
+   PICTURE the floor plan of the course, rooms = levels, filling with blue as exercises are solved
+   COLOUR white sheet, graphite ink, blueprint blue leading, pale blue zones, green/red only for right/wrong
+   TYPE Archivo,Inter,sans-serif bold for titles + Inter for text, JetBrains Mono for formulas
+   LAYOUT laptop: title block left, plan right; one tavola per view; phone: stacked, plan in 2 columns */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111419);--ink:light-dark(#17191e,#e8eaef);--mut:light-dark(#5b6170,#a2a9b8);--line:light-dark(#d9dce3,#2c323d);--blue:light-dark(#2340d0,#7f97ff);--pale:light-dark(#eef1fc,#19203a);--sheet:light-dark(#f7f8fa,#161a21);--ok:light-dark(#11804a,#4fd08e);--okp:light-dark(#e6f5ec,#12301f);--no:light-dark(#c2342a,#ff7a6e);--nop:light-dark(#fcebea,#3a1917);--cell:light-dark(#ffffff,#1a1e26);--hl:light-dark(#ffe08a,#6b5410);--onb:light-dark(#ffffff,#0b1020)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.08;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,4vw,42px)}
+h3{font-size:21px;margin:42px 0 10px}
+p{margin:0 0 14px;max-width:68ch}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.9em;background:var(--pale);color:var(--blue);padding:1px 6px;border-radius:4px;overflow-wrap:anywhere}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.scroll{overflow-x:auto}
+.view{display:none}.view.on{display:block}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:14px;padding:8px max(5vw,16px);flex-wrap:wrap}
+.brand{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:17px;white-space:nowrap;color:var(--ink);text-decoration:none}
+.brand b{color:var(--blue)}
+.nav{display:flex;gap:2px;flex-wrap:wrap;flex:1;align-items:center}
+.nav a{color:var(--mut);text-decoration:none;min-width:34px;height:34px;display:grid;place-items:center;border-radius:6px;font:600 14px Archivo,Inter,sans-serif;padding:0 8px}
+.nav a:hover{background:var(--pale);color:var(--ink)}
+.nav a.cur{background:var(--ink);color:var(--bg)}
+.nav a.dn{color:var(--ok)}
+.nav .lab{font:500 13px Inter;color:var(--mut);margin-right:4px}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mut);white-space:nowrap}
+.bar{width:110px;height:8px;background:var(--pale);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .4s}
+@media(max-width:700px){.who .ws{display:none}.top .wrap{gap:6px 12px}.nav{order:3;flex:1 1 100%;flex-wrap:nowrap;overflow-x:auto}.nav .lab{display:none}.nav a{flex:none}.bar{width:64px}.brand{font-size:15px}}
+</style>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#pianta">Excel <b>·</b> tavola per tavola</a>
+  <nav class="nav" id="nav"><span class="lab">Tavole</span></nav>
+  <div class="prog"><span id="progTxt">0 / 0</span><div class="bar"><i id="progBar"></i></div></div>
+  <div class="who" id="who" hidden><span class="wn" id="whoName"></span><span class="ws" id="syncSt"></span><button id="logout">Esci</button></div>
+</div></header>
+
+<style>
+.hero{background:var(--sheet);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px;border-bottom:1px solid var(--line)}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr);gap:clamp(24px,4vw,56px);align-items:stretch}
+.htxt{background:var(--bg);border:1px solid var(--line);padding:28px;display:flex;flex-direction:column;gap:14px}
+.htxt h1{font-size:clamp(34px,4.6vw,52px)}
+.htxt p{color:var(--mut);margin:0}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:auto}
+.facts div{padding:10px 8px 0 0;font-size:13px;color:var(--mut)}
+.facts b{display:block;font-family:Archivo,Inter,sans-serif;font-size:24px;color:var(--ink)}
+.go{align-self:flex-start;background:var(--blue);color:var(--onb);border:0;border-radius:6px;padding:12px 18px;font-weight:600;text-decoration:none}
+.plan{display:flex;flex-direction:column;gap:10px}
+.dim{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut);text-align:center}
+.dim::before,.dim::after{content:"";flex:1;height:1px;background:var(--mut)}
+.rooms{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(118px,auto);gap:4px;background:var(--ink);border:4px solid var(--ink);flex:1}
+.room{position:relative;background:var(--bg);padding:12px 12px 14px;display:flex;flex-direction:column;gap:4px;text-decoration:none;color:var(--ink);overflow:hidden}
+.room .fill{position:absolute;left:0;right:0;bottom:0;height:0;background:var(--pale);transition:height .6s}
+.room>*:not(.fill){position:relative}
+.room .n{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:13px;color:var(--blue)}
+.room .t{font-family:Archivo,Inter,sans-serif;font-weight:700;font-size:17px;line-height:1.15}
+.room .s{font-size:13px;color:var(--mut);line-height:1.35}
+.room .st{margin-top:auto;font-size:12px;font-weight:600;color:var(--mut)}
+.room:hover{outline:3px solid var(--blue);outline-offset:-3px}
+.room.done .st{color:var(--ok)}
+.r0,.r1,.r2,.r3{grid-column:span 3}.r4,.r5,.r6,.r7{grid-column:span 4}.r8{grid-column:span 3}.r9{grid-column:span 5}
+.r7{grid-column:span 4}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-2px}
+.legend .fi::before{background:var(--pale)}
+.legend .dn::before{background:var(--pale);border-color:var(--ok)}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.rooms .room{grid-column:span 1!important}.facts b{font-size:20px}}
+.story{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}
+.story h2{font-size:clamp(26px,3.4vw,36px)}
+.how{display:grid;gap:12px}
+.how div{border-left:3px solid var(--blue);padding:2px 0 2px 14px}
+.how b{display:block;font-family:Archivo,Inter,sans-serif}
+.how span{color:var(--mut);font-size:15px}
+.difs{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+@media(max-width:760px){.story{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main>
+<div class="view" id="v-pianta">
+<section class="band hero"><div class="wrap hgrid">
+  <div class="htxt">
+    <h1>Excel, tavola per tavola</h1>
+    <p>Un corso pratico per Lia. Dieci tavole, dalla prima formula alle tabelle pivot, con esempi presi dalla vita di uno studio di architettura: computi, ore, budget, listini, consegne.</p>
+    <p>Ogni tavola: lezioni brevi, esercizi base, allenamento, sfide del capo e un collaudo finale. La difficoltà cresce dentro ogni tavola e da una tavola all'altra.</p>
+    <a class="go" href="#tavola-0" id="goBtn">Inizia dalla Tavola 0</a>
+    <div class="facts"><div><b>10</b>tavole</div><div><b id="fEx">0</b>esercizi interattivi</div><div><b id="fQ">0</b>domande di collaudo</div></div>
+  </div>
+  <div class="plan">
+    <div class="dim">Pianta del corso · le stanze si riempiono man mano che risolvi</div>
+    <div class="rooms" id="rooms"></div>
+    <div class="legend"><span>da iniziare</span><span class="fi">in corso</span><span class="dn">completata</span></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap story">
+  <div>
+    <h2>Primo giorno allo Studio Rossi Architetti</h2>
+    <p style="margin-top:16px">Lia è appena entrata nello studio. L'architetto Rossi non chiede rendering: chiede numeri. Quanto costa il computo della Villa sul Lago, quante ore ha assorbito la Scuola di Parma, quale fornitore conviene, quali commesse stanno sforando. Ogni tavola è un incarico del capo, e gli strumenti di Excel arrivano quando servono davvero.</p>
+    <p style="color:var(--mut);font-size:14px">Studio, progetti, persone, fornitori e cifre sono di esempio. Il corso usa Excel di Microsoft 365 in italiano.</p>
+    <div class="difs"><span class="dif d1"><i></i><i></i><i></i>Base</span><span class="dif d2"><i></i><i></i><i></i>Allenamento</span><span class="dif d3"><i></i><i></i><i></i>Sfida del capo</span></div>
+  </div>
+  <div class="how">
+    <div><b>Leggi la lezione</b><span>Pochi concetti alla volta, con un esercizio base subito dopo: ti dico io quale funzione usare.</span></div>
+    <div><b>Allenamento</b><span>Ti dico cosa calcolare, la funzione e gli intervalli li scegli tu.</span></div>
+    <div><b>Sfide del capo</b><span>Richieste vere, senza indicazioni, spesso con due funzioni insieme o con cose delle tavole precedenti.</span></div>
+    <div><b>Scrivi nella barra fx</b><span>Il risultato compare nella cella mentre scrivi. Invio per verificare. Se ti blocchi: suggerimento, poi soluzione.</span></div>
+    <div><b>Rifallo in Excel</b><span>Ogni tavola ha il suo foglio nella cartella «Excel tavola per tavola.xlsx», con verifica automatica.</span></div>
+  </div>
+</div></section>
+</div>
+
+<style>
+.tav{border-top:4px solid var(--ink)}
+.cart{display:grid;grid-template-columns:auto minmax(0,1fr) auto;border:1.5px solid var(--ink);margin-bottom:28px}
+.cart>div{padding:14px 18px;border-right:1.5px solid var(--ink)}
+.cart>div:last-child{border-right:0}
+.cart .num{font-family:Archivo,Inter,sans-serif;font-weight:800;font-size:56px;line-height:1;color:var(--blue);display:flex;align-items:center}
+.cart .meta{font-size:13px;color:var(--mut);display:grid;gap:2px;white-space:nowrap;align-content:start}
+.cart .meta b{color:var(--ink)}
+.cart p{margin:8px 0 0;color:var(--mut)}
+.goals{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.goals span{font-size:13px;background:var(--pale);padding:4px 10px;border-radius:20px}
+.lesson{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3.5vw,48px);align-items:start;margin-top:8px}
+.lesson.one{grid-template-columns:minmax(0,1fr)}
+.note{background:var(--sheet);border:1px solid var(--line);border-radius:8px;padding:16px 18px;font-size:15px}
+.note b{font-family:Archivo,Inter,sans-serif}
+.note p{margin:6px 0 0}
+.tip{border-left:3px solid var(--blue);background:var(--pale);padding:12px 16px;border-radius:0 8px 8px 0;font-size:15px;margin:14px 0;max-width:68ch}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+table.t th{text-align:left;font-family:Archivo,Inter,sans-serif;font-weight:700;border-bottom:1.5px solid var(--ink);padding:8px 10px}
+table.t td{border-bottom:1px solid var(--line);padding:8px 10px;vertical-align:top}
+kbd{font-family:"JetBrains Mono",monospace;font-size:13px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 6px;background:var(--cell);white-space:nowrap}
+.blk{margin-top:52px;padding-top:20px;border-top:1.5px solid var(--ink);display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.blk h3{margin:0;font-size:26px}
+.blk span{color:var(--mut);font-size:15px}
+.pn{display:flex;justify-content:space-between;gap:12px;margin-top:48px;flex-wrap:wrap}
+.pn a{border:1.5px solid var(--ink);border-radius:6px;padding:12px 16px;text-decoration:none;color:var(--ink);font-weight:600}
+.pn a.nx{background:var(--ink);color:var(--bg)}
+.steps{counter-reset:s;display:grid;gap:8px;margin:0;padding:0;list-style:none;max-width:68ch}
+.steps li{counter-increment:s;padding-left:34px;position:relative}
+.steps li::before{content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--bg);font:700 13px Archivo,Inter,sans-serif;display:grid;place-items:center}
+@media(max-width:760px){.lesson{grid-template-columns:minmax(0,1fr)}.cart{grid-template-columns:auto minmax(0,1fr)}.cart .meta{grid-column:1/-1;border-top:1.5px solid var(--ink);border-right:0;grid-auto-flow:column;justify-content:start;gap:16px}.cart .num{font-size:40px}}
+@media(max-width:600px){table.t{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0;display:flex;gap:12px}.stack td::before{content:attr(data-l);flex:0 0 6.5em;color:var(--mut);font-size:12px}}
+</style>
+
+<!-- ======================= TAVOLA 0 ======================= -->
+<section class="band tav view" id="v-tavola-0"><div class="wrap">
+  <div class="cart"><div class="num">00</div>
+    <div><h2>Le basi: celle, formule e riferimenti</h2><p>Incarico del capo: «Il computo della Villa sul Lago è a metà. Completa gli importi, calcola l'IVA e dimmi quanto pesa ogni voce.»</p>
+      <div class="goals"><span>Leggere un foglio</span><span>Scrivere formule</span><span>Quadratino di riempimento</span><span>Riferimenti $ e F4</span><span>Muoversi veloce</span></div></div>
+    <div class="meta" data-meta="0"></div></div>
+
+  <h3>0.1 · Com'è fatto un foglio</h3>
+  <div class="lesson">
+    <div>
+      <p>Un file Excel si chiama <b>cartella di lavoro</b> e contiene uno o più <b>fogli</b> (le linguette in basso). Ogni foglio è una griglia: le <b>colonne</b> hanno lettere, le <b>righe</b> numeri.</p>
+      <p>L'incrocio è una <b>cella</b> e il suo nome è il suo <b>indirizzo</b>: prima la lettera, poi il numero. <code>B3</code> è colonna B, riga 3, come le coordinate di una maglia strutturale: fila B, asse 3.</p>
+      <p>Un rettangolo di celle è un <b>intervallo</b>, scritto con i due angoli separati da due punti: <code>A2:D6</code>.</p>
+    </div>
+    <div class="note"><b>Le tre zone da riconoscere subito</b>
+      <table class="t" style="margin-top:8px"><tbody>
+        <tr><td style="white-space:nowrap"><b>Casella nome</b></td><td>In alto a sinistra: mostra l'indirizzo della cella selezionata. Scrivici <code>H40</code> e premi Invio per saltare lì.</td></tr>
+        <tr><td style="white-space:nowrap"><b>Barra della formula</b></td><td>Accanto a <i>fx</i>: mostra cosa c'è davvero nella cella. La cella mostra il risultato, la barra la formula.</td></tr>
+        <tr><td style="white-space:nowrap"><b>Barra di stato</b></td><td>In basso: selezionando dei numeri mostra già somma, media e conteggio.</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <h3>0.2 · Inserire i dati senza sorprese</h3>
+  <div class="lesson">
+    <div>
+      <p>Scrivi e conferma con <kbd>Invio</kbd> (scende) o <kbd>Tab</kbd> (va a destra). Per correggere una cella senza riscriverla premi <kbd>F2</kbd>.</p>
+      <p>Excel ti dice il tipo di dato con l'allineamento: <b>numeri a destra, testo a sinistra</b>. Un numero allineato a sinistra è testo, e non verrà sommato.</p>
+      <div class="tip">Nell'Excel italiano i decimali si scrivono con la <b>virgola</b>: <code>16,5</code>. Il punto delle migliaia è solo visualizzazione: non va digitato.</div>
+    </div>
+    <div class="note"><b>Tipi di dato</b>
+      <table class="t stack" style="margin-top:8px"><thead><tr><th>Scrivi</th><th>Excel capisce</th></tr></thead><tbody>
+        <tr><td data-l="Scrivi"><code>1450</code></td><td data-l="Capisce">Numero, a destra</td></tr>
+        <tr><td data-l="Scrivi"><code>16,5</code></td><td data-l="Capisce">Numero decimale</td></tr>
+        <tr><td data-l="Scrivi"><code>12/03/2027</code></td><td data-l="Capisce">Data (in realtà è un numero)</td></tr>
+        <tr><td data-l="Scrivi"><code>22%</code></td><td data-l="Capisce">0,22 mostrato in percentuale</td></tr>
+        <tr><td data-l="Scrivi"><code>Villa Lago</code></td><td data-l="Capisce">Testo, a sinistra</td></tr>
+      </tbody></table></div>
+  </div>
+
+  <h3>0.3 · La prima formula</h3>
+  <div class="lesson">
+    <div>
+      <p>Una formula comincia <b>sempre</b> con <code>=</code>. Al posto dei numeri (<code>=18*115</code>) scrivi gli <b>indirizzi</b> (<code>=C2*D2</code>): se cambia la quantità, l'importo si aggiorna da solo. È la differenza tra una quota scritta a mano e una quota associativa.</p>
+      <p>Mentre scrivi puoi <b>cliccare sulle celle</b>: Excel inserisce l'indirizzo al posto tuo.</p>
+    </div>
+    <div class="note"><b>Operatori e precedenza</b>
+      <table class="t" style="margin-top:8px"><tbody>
+        <tr><td><code>+ -</code></td><td>somma, sottrazione</td></tr><tr><td><code>* /</code></td><td>moltiplicazione, divisione</td></tr>
+        <tr><td><code>^</code></td><td>potenza: <code>=B2^2</code></td></tr><tr><td><code>( )</code></td><td>prima si calcola quello tra parentesi</td></tr></tbody></table>
+      <p>Come a scuola: <code>=2+3*4</code> fa 14, <code>=(2+3)*4</code> fa 20.</p></div>
+  </div>
+  <div data-ex="e0a"></div>
+
+  <h3>0.4 · Copiare le formule: il quadratino di riempimento</h3>
+  <div class="lesson">
+    <div>
+      <p>Seleziona la cella, prendi il <b>quadratino</b> nell'angolo in basso a destra e trascinalo in giù. Con un <b>doppio clic</b> sul quadratino Excel copia da solo fino all'ultima riga piena.</p>
+      <p>Copiando, Excel <b>sposta gli indirizzi</b>: <code>=C2*D2</code> una riga più giù diventa <code>=C3*D3</code>. Sono <b>riferimenti relativi</b>, quasi sempre quello che vuoi.</p>
+    </div>
+    <div class="note"><b>Nell'esercizio sopra</b><p>Hai scritto la formula solo in E2, ma il foglio l'ha copiata nelle celle tratteggiate, come il quadratino. In E3 Excel leggerebbe <code>=C3*D3</code>.</p></div>
+  </div>
+  <div data-ex="e0b"></div>
+
+  <h3>0.5 · Riferimenti assoluti e misti: il simbolo $</h3>
+  <div class="lesson">
+    <div>
+      <p>A volte una cella <b>non deve muoversi</b> quando copi: l'aliquota IVA, una tariffa, un totale. Si blocca mettendo <code>$</code> davanti a ciò che non deve cambiare.</p>
+      <table class="t stack"><thead><tr><th>Scrittura</th><th>Copiando</th><th>Nome</th></tr></thead><tbody>
+        <tr><td data-l="Scrittura"><code>E10</code></td><td data-l="Copiando">si muove tutto</td><td data-l="Nome">relativo</td></tr>
+        <tr><td data-l="Scrittura"><code>$E$10</code></td><td data-l="Copiando">resta fisso</td><td data-l="Nome">assoluto</td></tr>
+        <tr><td data-l="Scrittura"><code>E$10</code></td><td data-l="Copiando">blocca solo la riga</td><td data-l="Nome">misto</td></tr>
+        <tr><td data-l="Scrittura"><code>$E10</code></td><td data-l="Copiando">blocca solo la colonna</td><td data-l="Nome">misto</td></tr></tbody></table>
+      <div class="tip">Non digitare il dollaro: clicca sull'indirizzo nella formula e premi <kbd>F4</kbd>. Ogni pressione cambia stato: <code>E10</code> → <code>$E$10</code> → <code>E$10</code> → <code>$E10</code>.</div>
+    </div>
+    <div class="note"><b>Regola pratica</b><p>Prima di trascinare chiediti: «questa cella, nelle altre righe, deve cambiare o restare quella?». Se deve restare: F4. Lo allenerai negli esercizi qui sotto.</p></div>
+  </div>
+
+  <h3>0.6 · Muoversi e selezionare veloce</h3>
+  <div class="lesson">
+    <div class="scroll"><table class="t stack"><thead><tr><th>Tasti</th><th>Cosa fa</th></tr></thead><tbody>
+      <tr><td data-l="Tasti"><kbd>Ctrl</kbd> + <kbd>→</kbd></td><td data-l="Cosa fa">Salta all'ultima cella piena nella direzione della freccia</td></tr>
+      <tr><td data-l="Tasti"><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>↓</kbd></td><td data-l="Cosa fa">Seleziona fino in fondo alla colonna di dati</td></tr>
+      <tr><td data-l="Tasti"><kbd>Ctrl</kbd> + <kbd>A</kbd></td><td data-l="Cosa fa">Seleziona tutta la tabella attorno alla cella</td></tr>
+      <tr><td data-l="Tasti"><kbd>Ctrl</kbd> + <kbd>Home</kbd></td><td data-l="Cosa fa">Torna in A1</td></tr>
+      <tr><td data-l="Tasti"><kbd>Ctrl</kbd> + clic</td><td data-l="Cosa fa">Aggiunge celle non vicine alla selezione</td></tr>
+      <tr><td data-l="Tasti"><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td data-l="Cosa fa">Annulla / ripeti</td></tr>
+      <tr><td data-l="Tasti"><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td data-l="Cosa fa">Copia in basso la cella di sopra nella selezione</td></tr>
+      <tr><td data-l="Tasti"><kbd>F4</kbd></td><td data-l="Cosa fa">Dentro una formula: cicla i $. Fuori: ripete l'ultima azione</td></tr></tbody></table></div>
+    <div class="note"><b>Da fare in Excel</b><p>Apri il foglio «T0» della cartella esercizi. Senza mouse: vai all'ultima riga del computo, seleziona la colonna degli importi, leggi la somma nella barra di stato e torna in A1. Sotto i 10 secondi sei pronta.</p></div>
+  </div>
+  <div data-block="0"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 1 ======================= -->
+<section class="band tav view" id="v-tavola-1"><div class="wrap">
+  <div class="cart"><div class="num">01</div>
+    <div><h2>Sommare, fare medie e contare</h2><p>Incarico del capo: «Mi serve il riepilogo del foglio ore di gennaio: totale, media, e quante righe sono incomplete.»</p>
+      <div class="goals"><span>SOMMA</span><span>MEDIA, MIN, MAX</span><span>CONTA.NUMERI</span><span>CONTA.VALORI</span><span>CONTA.VUOTE</span><span>ARROTONDA</span><span>Leggere gli errori</span></div></div>
+    <div class="meta" data-meta="1"></div></div>
+
+  <h3>1.1 · SOMMA</h3>
+  <div class="lesson">
+    <div>
+      <p>Le <b>funzioni</b> sono formule pronte: un nome, poi tra parentesi gli <b>argomenti</b>. <code>=SOMMA(D2:D11)</code> somma tutti i numeri dell'intervallo.</p>
+      <p>Più argomenti si separano con il <b>punto e virgola</b>: <code>=SOMMA(D2:D3;D7)</code>. SOMMA <b>ignora testo e celle vuote</b>: una riga con «da stimare» non rompe nulla.</p>
+    </div>
+    <div class="note"><b>La scorciatoia di ogni giorno</b><p>Sotto una colonna di numeri premi <kbd>Alt</kbd> + <kbd>=</kbd>: Excel scrive SOMMA e indovina l'intervallo. Controlla il tratteggio e premi Invio.</p></div>
+  </div>
+  <div data-ex="e1a"></div>
+
+  <h3>1.2 · MEDIA, MIN e MAX</h3>
+  <div class="lesson">
+    <div>
+      <p>Si scrivono come SOMMA: <code>=MEDIA(D2:D11)</code>, <code>=MIN(…)</code>, <code>=MAX(…)</code>.</p>
+      <p>La media <b>ignora vuoti e testo</b> ma <b>conta gli zeri</b>: una riga con 0 ore abbassa la media, una riga vuota no.</p>
+    </div>
+    <div class="note"><b>Quando usarle</b><p>MEDIA: ore medie, costo medio al m². MIN e MAX: l'offerta più bassa, la scadenza più lontana, il locale più grande.</p></div>
+  </div>
+  <div data-ex="e1b"></div><div data-ex="e1c"></div><div data-ex="e1d"></div>
+
+  <h3>1.3 · Contare: tre funzioni, tre domande</h3>
+  <div class="lesson">
+    <div class="scroll"><table class="t stack"><thead><tr><th>Funzione</th><th>Conta…</th><th>Domanda tipica</th></tr></thead><tbody>
+      <tr><td data-l="Funzione"><code>CONTA.NUMERI</code></td><td data-l="Conta">solo celle con numeri (e date)</td><td data-l="Domanda">Quante righe hanno le ore?</td></tr>
+      <tr><td data-l="Funzione"><code>CONTA.VALORI</code></td><td data-l="Conta">tutte le celle non vuote</td><td data-l="Domanda">Quante righe ci sono?</td></tr>
+      <tr><td data-l="Funzione"><code>CONTA.VUOTE</code></td><td data-l="Conta">le celle vuote</td><td data-l="Domanda">Quante fasi mancano?</td></tr></tbody></table></div>
+    <div class="note"><b>Trucco</b><p>Per sapere quante righe ha un elenco conta con CONTA.VALORI una colonna sempre compilata, di solito la prima.</p></div>
+  </div>
+
+  <h3>1.4 · Una funzione dentro l'altra, e gli errori</h3>
+  <div class="lesson">
+    <div>
+      <p>Un argomento può essere un'altra funzione: <code>=ARROTONDA(MEDIA(D2:D11);1)</code> calcola la media e la arrotonda a un decimale. Excel parte dall'interno.</p>
+      <p>ARROTONDA cambia davvero il numero. Togliere decimali con il formato cambia solo come appare (Tavola 5).</p>
+    </div>
+    <div class="scroll"><table class="t stack"><thead><tr><th>Errore</th><th>Causa più comune</th></tr></thead><tbody>
+      <tr><td data-l="Errore"><code>#NOME?</code></td><td data-l="Causa">Funzione scritta male o in inglese (<code>SUM</code>)</td></tr>
+      <tr><td data-l="Errore"><code>#VALORE!</code></td><td data-l="Causa">Calcolo con un testo</td></tr>
+      <tr><td data-l="Errore"><code>#DIV/0!</code></td><td data-l="Causa">Divisore vuoto o zero</td></tr>
+      <tr><td data-l="Errore"><code>#RIF!</code></td><td data-l="Causa">Hai eliminato righe o colonne usate</td></tr>
+      <tr><td data-l="Errore"><code>#####</code></td><td data-l="Causa">Non è un errore: colonna troppo stretta</td></tr></tbody></table></div>
+  </div>
+  <div data-block="1"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 2 ======================= -->
+<section class="band tav view" id="v-tavola-2"><div class="wrap">
+  <div class="cart"><div class="num">02</div>
+    <div><h2>Contare e sommare con le condizioni</h2><p>Incarico del capo: «Ora che il registro ha tre mesi, voglio le ore per progetto, per persona e per fase. Senza filtri a mano.»</p>
+      <div class="goals"><span>CONTA.SE</span><span>SOMMA.SE</span><span>MEDIA.SE</span><span>CONTA.PIÙ.SE</span><span>SOMMA.PIÙ.SE</span><span>Criteri con &gt; &lt; &lt;&gt;</span><span>Jolly * e ?</span></div></div>
+    <div class="meta" data-meta="2"></div></div>
+
+  <h3>2.1 · CONTA.SE e SOMMA.SE</h3>
+  <div class="lesson">
+    <div>
+      <p><code>=CONTA.SE(intervallo; criterio)</code> conta le celle che rispettano un criterio. <code>=CONTA.SE(B2:B17;"Lia")</code>: quante righe di Lia.</p>
+      <p><code>=SOMMA.SE(intervallo; criterio; int_somma)</code> guarda il criterio in una colonna e somma un'altra colonna, riga per riga. <code>=SOMMA.SE(A2:A17;"Villa Lago";E2:E17)</code>: le ore della Villa Lago.</p>
+      <p><code>MEDIA.SE</code> funziona allo stesso modo, ma fa la media.</p>
+    </div>
+    <div class="note"><b>Come la legge Excel</b><p>«Scorri la colonna A; ogni volta che trovi Villa Lago, prendi il numero della stessa riga in colonna E e aggiungilo al totale.» Le due colonne devono avere la stessa altezza.</p></div>
+  </div>
+  <div data-ex="e2a"></div><div data-ex="e2b"></div>
+
+  <h3>2.2 · Scrivere i criteri</h3>
+  <div class="lesson">
+    <div class="scroll"><table class="t stack"><thead><tr><th>Criterio</th><th>Significa</th></tr></thead><tbody>
+      <tr><td data-l="Criterio"><code>"Lia"</code></td><td data-l="Significa">uguale a Lia (maiuscole indifferenti)</td></tr>
+      <tr><td data-l="Criterio"><code>"&gt;15"</code></td><td data-l="Significa">maggiore di 15</td></tr>
+      <tr><td data-l="Criterio"><code>"&lt;=10"</code></td><td data-l="Significa">minore o uguale a 10</td></tr>
+      <tr><td data-l="Criterio"><code>"&lt;&gt;Gen"</code></td><td data-l="Significa">diverso da Gen</td></tr>
+      <tr><td data-l="Criterio"><code>"D*"</code></td><td data-l="Significa">inizia con D (* = qualsiasi testo)</td></tr>
+      <tr><td data-l="Criterio"><code>"*Parma*"</code></td><td data-l="Significa">contiene Parma</td></tr>
+      <tr><td data-l="Criterio"><code>H12</code></td><td data-l="Significa">uguale al contenuto di H12</td></tr>
+      <tr><td data-l="Criterio"><code>"&gt;"&amp;H1</code></td><td data-l="Significa">maggiore del valore in H1</td></tr></tbody></table></div>
+    <div class="note"><b>Le virgolette</b><p>Testi e confronti vanno tra virgolette. Un indirizzo di cella no. Se vuoi unire un operatore a una cella usi <code>&amp;</code>: <code>"&gt;"&amp;H1</code>. Il <code>?</code> sostituisce un solo carattere: <code>"Lot?"</code> trova Lot1, LotA.</p></div>
+  </div>
+  <div data-ex="e2c"></div>
+
+  <h3>2.3 · Più condizioni insieme: le versioni PIÙ.SE</h3>
+  <div class="lesson">
+    <div>
+      <p>Quando le condizioni sono due o più, e devono valere tutte insieme, si usano <code>CONTA.PIÙ.SE</code>, <code>SOMMA.PIÙ.SE</code> e <code>MEDIA.PIÙ.SE</code>.</p>
+      <p><code>=SOMMA.PIÙ.SE(E2:E17;A2:A17;"Villa Lago";B2:B17;"Lia")</code></p>
+      <div class="tip"><b>Attenzione all'ordine:</b> in SOMMA.SE l'intervallo da sommare è l'ultimo; in SOMMA.PIÙ.SE è il <b>primo</b>. Poi seguono le coppie intervallo;criterio.</div>
+    </div>
+    <div class="note"><b>Usa sempre le PIÙ.SE</b><p>Funzionano anche con una sola condizione. Molti in ufficio usano solo SOMMA.PIÙ.SE per non confondersi con l'ordine degli argomenti.</p></div>
+  </div>
+  <div data-block="2"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 3 ======================= -->
+<section class="band tav view" id="v-tavola-3"><div class="wrap">
+  <div class="cart"><div class="num">03</div>
+    <div><h2>La logica: SE e i suoi fratelli</h2><p>Incarico del capo: «Voglio vedere a colpo d'occhio quali commesse stanno sforando il budget, con un semaforo.»</p>
+      <div class="goals"><span>SE</span><span>SE nidificati</span><span>E, O, NON</span><span>PIÙ.SE</span><span>SE.ERRORE</span></div></div>
+    <div class="meta" data-meta="3"></div></div>
+
+  <h3>3.1 · SE: una domanda, due risposte</h3>
+  <div class="lesson">
+    <div>
+      <p><code>=SE(condizione; valore se vero; valore se falso)</code>. La condizione è un confronto che dà VERO o FALSO: <code>C2&gt;B2</code>, <code>D2="Lia"</code>, <code>E2&lt;&gt;0</code>.</p>
+      <p><code>=SE(C2&gt;B2;"Sforato";"In budget")</code>. I risultati possono essere testi (tra virgolette), numeri o calcoli: <code>=SE(C2&gt;B2;0;B2-C2)</code>.</p>
+    </div>
+    <div class="note"><b>Operatori di confronto</b><table class="t" style="margin-top:6px"><tbody>
+      <tr><td><code>=</code> uguale</td><td><code>&lt;&gt;</code> diverso</td></tr><tr><td><code>&gt;</code> maggiore</td><td><code>&gt;=</code> maggiore o uguale</td></tr><tr><td><code>&lt;</code> minore</td><td><code>&lt;=</code> minore o uguale</td></tr></tbody></table>
+      <p>Per lasciare una cella vuota usa <code>""</code>.</p></div>
+  </div>
+  <div data-ex="e3a"></div><div data-ex="e3b"></div>
+
+  <h3>3.2 · SE.ERRORE: nascondere gli errori previsti</h3>
+  <div class="lesson">
+    <div><p><code>=SE.ERRORE(calcolo; alternativa)</code>: se il calcolo dà un errore qualsiasi mostra l'alternativa. Ideale per divisioni con divisori vuoti e ricerche che non trovano (Tavola 4).</p></div>
+    <div class="note"><b>Con giudizio</b><p>SE.ERRORE nasconde tutti gli errori, anche quelli veri. Usalo dove l'errore è previsto, non per coprire formule sbagliate.</p></div>
+  </div>
+
+  <h3>3.3 · SE nidificati</h3>
+  <div class="lesson">
+    <div>
+      <p>Con tre esiti metti un SE al posto del «valore se falso»:</p>
+      <p><code>=SE(C2&gt;B2*1,1;"Rosso";SE(C2&gt;B2;"Giallo";"Verde"))</code></p>
+      <p>Excel controlla dall'alto in basso e si ferma alla prima condizione vera. Per questo si parte dal caso <b>più estremo</b>.</p>
+    </div>
+    <div class="note"><b>Contare le parentesi</b><p>Ogni SE apre una parentesi: alla fine se ne chiudono tante quanti sono i SE. Excel colora le coppie di parentesi mentre scrivi.</p></div>
+  </div>
+
+  <h3>3.4 · E, O, NON</h3>
+  <div class="lesson">
+    <div>
+      <p><code>E(cond1;cond2)</code> è VERO se tutte sono vere. <code>O(cond1;cond2)</code> se almeno una è vera. <code>NON(cond)</code> inverte.</p>
+      <p>Si usano dentro SE: <code>=SE(E(D2&lt;0,5;C2&gt;B2*0,4);"Da verificare";"")</code>.</p>
+    </div>
+    <div class="note"><b>Esempio dallo studio</b><p>«Se la commessa è a meno di metà lavori ma ha già speso più del 40% del budget, va verificata.» Due condizioni che devono valere insieme: E.</p></div>
+  </div>
+
+  <h3>3.5 · PIÙ.SE: tanti esiti senza nidificare</h3>
+  <div class="lesson">
+    <div>
+      <p><code>=PIÙ.SE(cond1;val1;cond2;val2;…)</code> restituisce il valore della prima condizione vera. Per «tutti gli altri casi» si mette <code>VERO</code> come ultima condizione.</p>
+      <p><code>=PIÙ.SE(C2&gt;B2*1,1;"Rosso";C2&gt;B2;"Giallo";VERO;"Verde")</code></p>
+    </div>
+    <div class="note"><b>Quando usarla</b><p>Da tre esiti in su PIÙ.SE è molto più leggibile dei SE nidificati. È disponibile in Excel 2019, 2021 e 365.</p></div>
+  </div>
+  <div data-block="3"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 4 ======================= -->
+<section class="band tav view" id="v-tavola-4"><div class="wrap">
+  <div class="cart"><div class="num">04</div>
+    <div><h2>Cercare dati in un'altra tabella</h2><p>Incarico del capo: «Il fornitore ci ha mandato il listino. Completa l'ordine del cantiere con materiali, prezzi e fornitori, e calcola lo sconto.»</p>
+      <div class="goals"><span>CERCA.VERT</span><span>Corrispondenza esatta e approssimata</span><span>CERCA.X</span><span>INDICE + CONFRONTA</span><span>#N/D</span></div></div>
+    <div class="meta" data-meta="4"></div></div>
+
+  <h3>4.1 · CERCA.VERT</h3>
+  <div class="lesson">
+    <div>
+      <p><code>=CERCA.VERT(valore; tabella; n° colonna; FALSO)</code> cerca il valore nella <b>prima colonna</b> della tabella e restituisce la cella della stessa riga nella colonna indicata.</p>
+      <p><code>=CERCA.VERT(A12;$A$2:$E$9;2;FALSO)</code>: cerca il codice di A12 nel listino e restituisce la 2ª colonna, il materiale.</p>
+      <div class="tip">Scrivi <b>sempre FALSO</b> come quarto argomento quando cerchi codici o nomi. Senza, Excel usa la corrispondenza approssimata e può darti risultati sbagliati senza avvisare.</div>
+    </div>
+    <div class="note"><b>I due limiti di CERCA.VERT</b><p>1. Cerca solo nella prima colonna e guarda solo a destra.<br>2. Il numero di colonna è fisso: se inserisci una colonna nel listino, la formula punta a quella sbagliata. CERCA.X risolve entrambi.</p></div>
+  </div>
+  <div data-ex="e4a"></div><div data-ex="e4b"></div>
+
+  <h3>4.2 · Corrispondenza approssimata: gli scaglioni</h3>
+  <div class="lesson">
+    <div><p>Con <code>VERO</code> come quarto argomento CERCA.VERT trova l'ultimo valore <b>minore o uguale</b> a quello cercato. È perfetta per scaglioni di sconto, classi di ore, aliquote, purché la prima colonna sia <b>in ordine crescente</b>.</p></div>
+    <div class="note"><b>Esempio</b><p>Scaglioni 0 / 5.000 / 10.000 / 20.000. Un ordine di 12.400 € cade nello scaglione 10.000: sconto 5%.</p></div>
+  </div>
+
+  <h3>4.3 · CERCA.X: la ricerca moderna</h3>
+  <div class="lesson">
+    <div>
+      <p><code>=CERCA.X(valore; dove cerco; cosa restituisco; [se non trovato]; [modalità])</code></p>
+      <p><code>=CERCA.X(A12;$A$2:$A$9;$C$2:$C$9;"Codice non trovato")</code></p>
+      <p>È esatta per impostazione, cerca anche verso sinistra, non si rompe se inserisci colonne e ha un argomento per il messaggio «non trovato». Il quinto argomento <code>-1</code> trova il valore esatto o il più piccolo successivo, come gli scaglioni.</p>
+    </div>
+    <div class="note"><b>Quale usare?</b><p>Nei file nuovi usa CERCA.X. CERCA.VERT va conosciuta perché la troverai in tutti i file che ti passeranno. CERCA.X è disponibile in Excel 2021 e 365.</p></div>
+  </div>
+
+  <h3>4.4 · INDICE + CONFRONTA</h3>
+  <div class="lesson">
+    <div>
+      <p><code>CONFRONTA(valore; intervallo; 0)</code> restituisce la <b>posizione</b> del valore. <code>INDICE(intervallo; posizione)</code> restituisce la cella in quella posizione. Insieme fanno una ricerca in qualsiasi direzione:</p>
+      <p><code>=INDICE(A2:A9;CONFRONTA(I12;B2:B9;0))</code></p>
+    </div>
+    <div class="note"><b>Perché impararla</b><p>Prima di CERCA.X era il metodo «da esperti». La incontrerai nei modelli più vecchi dello studio.</p></div>
+  </div>
+  <div data-block="4"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 5 ======================= -->
+<style>
+.fmtp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.fmtp select{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);padding:0 10px;font-size:16px}
+.fmtp table td.num{text-align:right;font-variant-numeric:tabular-nums;font-family:"JetBrains Mono",monospace;font-size:14px}
+.fmtp .red{color:var(--no)}
+@media(max-width:760px){.fmtp{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band tav view" id="v-tavola-5"><div class="wrap">
+  <div class="cart"><div class="num">05</div>
+    <div><h2>Formattazione e convalida dati</h2><p>Incarico del capo: «Il foglio delle consegne deve parlare da solo: scadenze in evidenza, sforamenti in rosso, e nessuno deve poter scrivere una fase a caso.»</p>
+      <div class="goals"><span>Formati numero</span><span>Formati personalizzati</span><span>Formattazione condizionale</span><span>Regole con formula</span><span>Convalida dati</span><span>Menu a tendina</span></div></div>
+    <div class="meta" data-meta="5"></div></div>
+
+  <h3>5.1 · Formati numero</h3>
+  <div class="lesson">
+    <div>
+      <p>Il formato cambia <b>come appare</b> un numero, non il suo valore. Si apre con <kbd>Ctrl</kbd> + <kbd>1</kbd> (Formato celle) oppure dal menu a tendina in Home &gt; Numeri.</p>
+      <p>Nei formati personalizzati: <code>0</code> è una cifra obbligatoria, <code>#</code> una cifra facoltativa, il punto separa le migliaia, il testo va tra virgolette, il <code>;</code> separa positivi e negativi.</p>
+    </div>
+    <div class="note"><b>Prova i formati</b><div class="fmtp" style="margin-top:10px"><div><select id="fmtSel" aria-label="Formato"></select><p style="font-size:13px;color:var(--mut);margin-top:8px" id="fmtCode"></p></div><div class="scroll"><table class="t"><thead><tr><th>Valore</th><th>Appare</th></tr></thead><tbody id="fmtOut"></tbody></table></div></div></div>
+  </div>
+
+  <h3>5.2 · Formattazione condizionale</h3>
+  <div class="lesson">
+    <div>
+      <p>Home &gt; <b>Formattazione condizionale</b> colora le celle in base al loro valore. Le regole pronte coprono i casi comuni:</p>
+      <ul style="margin:0 0 14px;padding-left:20px;max-width:68ch">
+        <li><b>Regole evidenziazione celle</b>: maggiore di, tra, testo che contiene, valori duplicati.</li>
+        <li><b>Regole primi/ultimi</b>: i primi 10, sopra la media.</li>
+        <li><b>Barre dei dati</b>, <b>Scale di colori</b>, <b>Set di icone</b>: piccoli grafici dentro le celle.</li>
+      </ul>
+      <p>Per correggerle: Formattazione condizionale &gt; <b>Gestisci regole</b>.</p>
+    </div>
+    <div class="note"><b>Regole con formula</b><p>Nuova regola &gt; «Utilizza una formula per determinare le celle da formattare». La formula deve dare VERO o FALSO, ed è scritta <b>per la prima cella</b> dell'intervallo: Excel la «copia» sulle altre celle come con il quadratino. Per colorare righe intere si blocca la colonna: <code>=$F2&gt;$E2</code>.</p></div>
+  </div>
+  <div data-ex="e5a"></div>
+
+  <h3>5.3 · Convalida dati</h3>
+  <div class="lesson">
+    <div>
+      <p>Dati &gt; Strumenti dati &gt; <b>Convalida dati</b> decide cosa si può scrivere in una cella: un elenco a tendina, numeri in un intervallo, date, lunghezza del testo, o una regola personalizzata con formula.</p>
+      <p>Nelle schede «Messaggio di input» e «Messaggio di errore» scrivi cosa compare quando la cella viene selezionata o quando qualcuno sbaglia.</p>
+    </div>
+    <div class="note"><b>Il menu a tendina</b><p>Consenti: <b>Elenco</b>. Origine: seleziona l'intervallo con le voci (meglio in un foglio «Liste»), oppure scrivile separate da punto e virgola. Se l'origine è una tabella, l'elenco si allunga da solo.</p></div>
+  </div>
+  <div data-ex="e5f"></div>
+  <div data-block="5"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 6 ======================= -->
+<section class="band tav view" id="v-tavola-6"><div class="wrap">
+  <div class="cart"><div class="num">06</div>
+    <div><h2>Tabelle, filtri e ordinamenti</h2><p>Incarico del capo: «Il registro ore cresce ogni settimana. Fai in modo che formule e totali si aggiornino da soli, e che io possa filtrarlo come voglio.»</p>
+      <div class="goals"><span>Ctrl + T</span><span>Nome tabella</span><span>Riferimenti strutturati</span><span>Colonne calcolate</span><span>Filtri e ordinamenti</span><span>Riga totali</span><span>Filtri dati</span></div></div>
+    <div class="meta" data-meta="6"></div></div>
+
+  <h3>6.1 · Da intervallo a tabella</h3>
+  <div class="lesson">
+    <div>
+      <p>Clicca dentro l'elenco e premi <kbd>Ctrl</kbd> + <kbd>T</kbd> (Inserisci &gt; Tabella), conferma «La tabella ha intestazioni». Da quel momento:</p>
+      <ul style="margin:0 0 14px;padding-left:20px;max-width:68ch">
+        <li>le righe aggiunte in fondo entrano nella tabella, con formati e formule;</li>
+        <li>i filtri compaiono da soli sulle intestazioni;</li>
+        <li>scorrendo, le intestazioni sostituiscono le lettere delle colonne.</li>
+      </ul>
+      <div class="tip">Dai subito un nome alla tabella: scheda <b>Progettazione tabella</b> &gt; Nome tabella. «Registro» è meglio di «Tabella1».</div>
+    </div>
+    <div class="note"><b>Regole per dati «da tabella»</b><p>Una riga di intestazione, una riga per ogni registrazione, nessuna riga vuota, nessuna cella unita, un solo tipo di dato per colonna. Vale anche per pivot e grafici.</p></div>
+  </div>
+
+  <h3>6.2 · Riferimenti strutturati</h3>
+  <div class="lesson">
+    <div>
+      <p>Nelle tabelle le formule usano i nomi: <code>Registro[Ore]</code> è tutta la colonna Ore, <code>[@Ore]</code> è la cella Ore della stessa riga.</p>
+      <p>Scrivi <code>=[@Ore]*[@Tariffa]</code> in una colonna nuova: Excel la copia da solo su tutta la colonna (<b>colonna calcolata</b>).</p>
+      <p><code>=SOMMA.SE(Registro[Progetto];"Villa Lago";Registro[Costo])</code> si legge quasi come una frase.</p>
+    </div>
+    <div class="note"><b>Nessun $ da ricordare</b><p>I riferimenti strutturati non scivolano quando copi e includono sempre tutte le righe, anche quelle aggiunte domani.</p></div>
+  </div>
+  <div data-ex="e6a"></div><div data-ex="e6b"></div><div data-ex="e6c"></div>
+
+  <h3>6.3 · Filtri, ordinamenti e riga totali</h3>
+  <div class="lesson">
+    <div>
+      <p>Clic sulla freccia di un'intestazione: ordina (dalla A alla Z, dal più grande al più piccolo) o spunta solo i valori da vedere. Con più filtri attivi valgono tutti insieme.</p>
+      <p>Progettazione tabella &gt; spunta <b>Riga totali</b>: in fondo compare una riga in cui scegli Somma, Media, Conteggio… Usa <code>SUBTOTALE</code>, che calcola solo le righe visibili.</p>
+    </div>
+    <div class="note"><b>Filtri dati (slicer)</b><p>Progettazione tabella &gt; <b>Inserisci filtro dati</b>: pulsanti grandi per filtrare con un clic. Funzionano anche sulle pivot (Tavola 7). Per ordinare su più livelli: Dati &gt; Ordina.</p></div>
+  </div>
+  <div data-ex="e6g"></div>
+  <div data-block="6"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 7 ======================= -->
+<section class="band tav view" id="v-tavola-7"><div class="wrap">
+  <div class="cart"><div class="num">07</div>
+    <div><h2>Tabelle pivot</h2><p>Incarico del capo: «Ogni lunedì mi serve il riepilogo del registro: per progetto, per persona, per mese. Deve volerci un minuto, non un'ora.»</p>
+      <div class="goals"><span>Inserire una pivot</span><span>Righe, colonne, valori, filtri</span><span>Somma, conteggio, media</span><span>Mostra valori come %</span><span>Aggiornare</span><span>Filtri dati</span></div></div>
+    <div class="meta" data-meta="7"></div></div>
+
+  <h3>7.1 · Cos'è una pivot</h3>
+  <div class="lesson">
+    <div>
+      <p>Una tabella pivot riassume migliaia di righe in pochi secondi, trascinando i nomi delle colonne in quattro aree. Non scrivi formule e non modifichi i dati di partenza.</p>
+      <ol class="steps"><li>Clicca dentro la tabella Registro.</li><li>Inserisci &gt; <b>Tabella pivot</b> &gt; Nuovo foglio di lavoro &gt; OK.</li><li>A destra compare l'elenco dei campi: trascinali nelle aree.</li></ol>
+    </div>
+    <div class="note"><b>Le quattro aree</b><table class="t" style="margin-top:6px"><tbody>
+      <tr><td><b>Righe</b></td><td>le voci una sotto l'altra (Progetto)</td></tr><tr><td><b>Colonne</b></td><td>le voci in orizzontale (Mese)</td></tr>
+      <tr><td><b>Valori</b></td><td>i numeri da riassumere (Ore)</td></tr><tr><td><b>Filtri</b></td><td>filtra tutta la pivot (solo Villa Lago)</td></tr></tbody></table></div>
+  </div>
+  <div data-ex="e7a"></div><div data-ex="e7b"></div>
+
+  <h3>7.2 · Impostare e mantenere la pivot</h3>
+  <div class="lesson">
+    <div>
+      <p><b>Cambiare il calcolo:</b> clic sul campo in Valori &gt; Impostazioni campo valore &gt; Somma, Conteggio, Media, Max…</p>
+      <p><b>Percentuali:</b> stessa finestra, scheda «Mostra valori come» &gt; % del totale complessivo.</p>
+      <p><b>Formato numeri:</b> Impostazioni campo valore &gt; Formato numero, così resta anche dopo l'aggiornamento.</p>
+      <div class="tip">La pivot <b>non si aggiorna da sola</b>. Dopo aver cambiato i dati: tasto destro &gt; Aggiorna, oppure <kbd>Alt</kbd> + <kbd>F5</kbd>. Se parte da una tabella, le righe nuove entrano all'aggiornamento.</div>
+    </div>
+    <div class="note"><b>Trucchi utili</b><p>Doppio clic su un numero della pivot: Excel apre un foglio con le righe che lo compongono. Le date si raggruppano per mese e anno con tasto destro &gt; Raggruppa. Scheda Analizza tabella pivot &gt; Inserisci filtro dati per i pulsanti.</p></div>
+  </div>
+  <div data-block="7"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 8 ======================= -->
+<section class="band tav view" id="v-tavola-8"><div class="wrap">
+  <div class="cart"><div class="num">08</div>
+    <div><h2>Grafici che si leggono</h2><p>Incarico del capo: «Per la riunione con i soci voglio grafici chiari, non arcobaleni. Ognuno deve dire una cosa sola.»</p>
+      <div class="goals"><span>Scegliere il grafico</span><span>Inserire e modificare</span><span>Seleziona dati</span><span>Titoli ed etichette</span><span>Grafici puliti</span></div></div>
+    <div class="meta" data-meta="8"></div></div>
+
+  <h3>8.1 · Quale grafico per quale domanda</h3>
+  <div class="lesson">
+    <div class="scroll"><table class="t stack"><thead><tr><th>Domanda</th><th>Grafico</th></tr></thead><tbody>
+      <tr><td data-l="Domanda">Come cambia nel tempo?</td><td data-l="Grafico">Linee</td></tr>
+      <tr><td data-l="Domanda">Chi è più grande?</td><td data-l="Grafico">Barre o colonne, ordinate</td></tr>
+      <tr><td data-l="Domanda">Due serie sulle stesse voci?</td><td data-l="Grafico">Colonne raggruppate</td></tr>
+      <tr><td data-l="Domanda">Parti di un intero (max 5)?</td><td data-l="Grafico">Torta, o barre</td></tr>
+      <tr><td data-l="Domanda">Due misure sono legate?</td><td data-l="Grafico">Dispersione</td></tr></tbody></table></div>
+    <div class="note"><b>Inserire un grafico</b><p>Seleziona i dati con le intestazioni, poi Inserisci &gt; <b>Grafici consigliati</b>, oppure <kbd>Alt</kbd> + <kbd>F1</kbd> per un grafico immediato. Il <b>+</b> accanto al grafico aggiunge titolo, etichette, legenda; il pennello cambia lo stile.</p></div>
+  </div>
+  <div data-ex="e8a"></div><div data-ex="e8b"></div>
+
+  <h3>8.2 · Seleziona dati e pulizia</h3>
+  <div class="lesson">
+    <div>
+      <p>Tasto destro sul grafico &gt; <b>Seleziona dati</b>: aggiungi o togli serie, cambia le etichette dell'asse, inverti righe e colonne. È il modo per correggere un grafico senza rifarlo.</p>
+      <p>Poi pulisci: titolo che dice il messaggio, niente 3D, niente legenda se c'è una sola serie, griglia leggera o assente, etichette dati dove servono, un colore per tutto e uno per evidenziare.</p>
+    </div>
+    <div class="note"><b>Grafici che si aggiornano</b><p>Costruisci i grafici partendo da una tabella o da una pivot (grafico pivot): con i dati nuovi si aggiornano da soli. Tasto destro &gt; Salva come modello per riusare lo stile dello studio.</p></div>
+  </div>
+  <div data-block="8"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 9 ======================= -->
+<section class="band tav view" id="v-tavola-9"><div class="wrap">
+  <div class="cart"><div class="num">09</div>
+    <div><h2>Progetto finale: la dashboard dello studio</h2><p>Incarico del capo: «Voglio sapere quanto guadagniamo davvero su ogni commessa, e voglio vederlo in un foglio solo.»</p>
+      <div class="goals"><span>CERCA.X</span><span>SOMMA.SE e SOMMA.PIÙ.SE</span><span>SE.ERRORE</span><span>PIÙ.SE</span><span>Pivot e grafici</span><span>Convalida</span><span>Formattazione condizionale</span></div></div>
+    <div class="meta" data-meta="9"></div></div>
+
+  <h3>9.1 · Il piano di lavoro</h3>
+  <div class="lesson">
+    <div>
+      <p>Il registro ha progetti, persone e ore. Le tariffe orarie sono in una piccola tabella a parte, gli onorari delle commesse in un'altra. Il percorso è quello di un vero modello di controllo di gestione:</p>
+      <ol class="steps"><li>Ogni riga del registro prende la tariffa della persona (CERCA.X) e calcola il proprio costo.</li><li>Ogni commessa somma i costi delle sue righe (SOMMA.SE).</li><li>Margine in euro e in percentuale, protetto dagli errori.</li><li>Un esito leggibile per ogni commessa (PIÙ.SE).</li><li>Le risposte alle domande del capo, poi la dashboard in Excel.</li></ol>
+    </div>
+    <div class="note"><b>Tutto quello che hai imparato</b><p>Qui non ci sono esercizi base: si parte dall'allenamento, nell'ordine in cui si costruisce il modello. Se una formula non ti torna, la tavola in cui l'hai vista è indicata nei suggerimenti. Prendila come una piccola commessa vera.</p></div>
+  </div>
+  <div data-block="9"></div>
+</div></section>
+
+<!-- ======================= PRONTUARIO ======================= -->
+<section class="band view" id="v-prontuario"><div class="wrap">
+  <h2>Prontuario</h2>
+  <p style="margin-top:12px;color:var(--mut)">Tutte le funzioni del corso, con il nome inglese che troverai nei tutorial online e la tavola in cui le hai viste.</p>
+  <div class="scroll" style="margin-top:18px"><table class="t stack"><thead><tr><th>Funzione</th><th>Inglese</th><th>Cosa fa</th><th>Esempio</th><th>Tavola</th></tr></thead><tbody id="pront"></tbody></table></div>
+  <h3>Scorciatoie</h3>
+  <div class="scroll"><table class="t stack"><thead><tr><th>Tasti</th><th>Cosa fa</th></tr></thead><tbody id="keys"></tbody></table></div>
+  <p style="margin-top:28px;font-size:14px;color:var(--mut)">I progressi restano salvati in questo browser.</p>
+  <button class="btn" id="reset">Azzera i progressi</button>
+</div></section>
+</main>
+
+<style>
+.ex{border:1.5px solid var(--ink);border-radius:10px;margin:22px 0 8px;overflow:hidden;background:var(--bg)}
+.exh{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.exh b{font-family:Archivo,Inter,sans-serif;font-size:17px}
+.exh .tag{font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap}
+.ex.ok{border-color:var(--ok)}
+.ex.ok .exh .tag{color:var(--ok)}
+.dif{display:inline-flex;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--mut);white-space:nowrap;margin-right:8px}
+.dif i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--blue)}
+.dif.d1 i:nth-child(1),.dif.d2 i:nth-child(-n+2),.dif.d3 i{background:var(--blue)}
+.dif i:last-of-type{margin-right:4px}
+.exq{padding:12px 18px 0;margin:0;max-width:none}
+.fx{display:flex;margin:12px 18px 0;border:1.5px solid var(--line);border-radius:6px;overflow:hidden;background:var(--cell)}
+.fx .nm{padding:0 12px;display:flex;align-items:center;font:600 14px "JetBrains Mono",monospace;border-right:1.5px solid var(--line);color:var(--mut);white-space:nowrap}
+.fx .fi{padding:0 10px;display:flex;align-items:center;font:italic 600 15px Georgia,serif;color:var(--mut);border-right:1.5px solid var(--line)}
+.fx input{flex:1;border:0;background:transparent;color:var(--ink);font:16px "JetBrains Mono",monospace;padding:10px 12px;min-height:44px;outline:none;width:100%}
+.fx:focus-within{border-color:var(--blue)}
+.grid{margin:12px 18px 0}
+.tname{font-size:13px;color:var(--mut);margin:12px 18px 0}
+.tname b{color:var(--blue)}
+table.xl{border-collapse:collapse;font-size:14px;background:var(--cell)}
+table.xl th{background:var(--sheet);color:var(--mut);font-weight:500;font-size:12px;border:1px solid var(--line);padding:3px 8px;min-width:34px}
+table.xl td{border:1px solid var(--line);padding:5px 9px;white-space:nowrap;height:32px}
+table.xl td.num{text-align:right;font-variant-numeric:tabular-nums}
+table.xl td.hd{font-weight:600;background:var(--sheet)}
+table.xl td.tb{background:var(--blue);color:var(--onb);font-weight:600}
+table.xl td.tg{outline:2.5px solid var(--blue);outline-offset:-2px;background:var(--pale);font-weight:600}
+table.xl td.cp{background:color-mix(in srgb,var(--pale) 55%,transparent);border:1px dashed var(--blue)}
+table.xl td.cr{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--blue) 35%,transparent)}
+table.xl td.hl{background:var(--hl)}
+table.xl td.bad{background:var(--nop);color:var(--no)}
+table.xl td.good{background:var(--okp);color:var(--ok)}
+table.xl td.er{color:var(--no);font-weight:600}
+table.xl td.lb{color:var(--mut);font-style:italic}
+table.xl td small{display:block;font:11px "JetBrains Mono",monospace;color:var(--mut)}
+.exa{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px}
+.btn{border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;padding:9px 14px;min-height:44px;font-weight:600;font-size:14px}
+.btn.p{background:var(--blue);border-color:var(--blue);color:var(--onb)}
+.btn:hover{background:var(--pale)}.btn.p:hover{filter:brightness(1.1);background:var(--blue)}
+.fb{margin:0 18px 16px;padding:10px 14px;border-radius:6px;font-size:15px;display:none}
+.fb.show{display:block}
+.fb.ok{background:var(--okp);color:var(--ok)}
+.fb.no{background:var(--nop);color:var(--no)}
+.fb.hint{background:var(--pale);color:var(--ink)}
+.refs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:18px "JetBrains Mono",monospace;padding:14px 18px 0}
+.refs button{font:600 18px "JetBrains Mono",monospace;border:1.5px solid var(--blue);color:var(--blue);background:var(--pale);border-radius:6px;padding:6px 12px;min-height:44px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;padding:14px 18px 0;align-items:start}
+@media(max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+.dlg{border:1.5px solid var(--line);border-radius:8px;background:var(--sheet);padding:14px;display:grid;gap:10px}
+.dlg .tt{font:700 14px Archivo,Inter,sans-serif}
+..lg label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.lg [hidden]{display:none!important}
+.dlg select,.dlg input,.ans input,.fsel{min-height:44px;border:1.5px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);padding:0 10px;font-size:16px;width:100%}
+.dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ans{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 18px 0}
+.ans input{max-width:260px}
+.ans span{font-size:15px}
+.fh{position:relative}
+.fh button.arr{border:1px solid color-mix(in srgb,var(--onb) 50%,transparent);background:transparent;color:var(--onb);border-radius:4px;margin-left:6px;width:28px;height:28px;padding:0;font-size:12px}
+.fh button.arr.on{background:var(--onb);color:var(--blue)}
+.pop{position:absolute;z-index:5;top:100%;left:0;min-width:220px;background:var(--bg);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;padding:10px;display:grid;gap:6px;font-weight:400;box-shadow:0 8px 24px rgb(0 0 0/.18)}
+.pop button.s{border:1px solid var(--line);background:var(--sheet);color:var(--ink);border-radius:6px;padding:8px;text-align:left;font-size:14px}
+.pop label{display:flex;gap:8px;align-items:center;font-size:14px;white-space:nowrap}
+.pop input{width:18px;height:18px}
+tr.tot td{border-top:2px solid var(--ink);font-weight:700;background:var(--pale)}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px;padding:14px 18px 0;align-items:start}
+@media(max-width:760px){.pv{grid-template-columns:minmax(0,1fr)}}
+.fields{display:grid;gap:6px}
+.fields .f{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center;font-weight:600;font-size:14px}
+.fields select{min-height:40px;border:1.5px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);padding:0 8px;font-size:15px}
+.fields .opt{display:grid;gap:6px;margin-top:6px;border-top:1px solid var(--line);padding-top:8px}
+.fields .opt label{display:flex;gap:8px;align-items:center;font-size:14px;font-weight:500}
+.fields .opt select{width:100%}
+.ctypes{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px 0}
+.ctypes button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;font-weight:600;font-size:14px}
+.ctypes button.on{border-color:var(--blue);background:var(--pale);color:var(--blue)}
+.fig{position:relative;min-height:300px;margin:14px 18px 0;border:1px solid var(--line);border-radius:8px;background:var(--cell)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig svg text{font:13px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--cell);stroke-width:3px}
+.fig svg text.m{fill:var(--mut)}
+.togs{display:grid;gap:8px;padding:14px 18px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.togs label,.todo label{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:6px;padding:10px 12px;font-size:14px;cursor:pointer;min-height:44px}
+.togs input,.todo input{width:20px;height:20px;flex:none;accent-color:var(--blue)}
+.todo{display:grid;gap:8px;padding:14px 18px 16px}
+.todo label.dn{border-color:var(--ok);background:var(--okp)}
+.quiz{display:grid;gap:14px;margin-top:16px}
+.qq{border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.qq p{font-weight:600;margin-bottom:10px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opts button{text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:10px 12px;min-height:44px;font-size:15px}
+.opts button:hover{border-color:var(--blue)}
+.opts button.r{border-color:var(--ok);background:var(--okp)}
+.opts button.w{border-color:var(--no);background:var(--nop)}
+.why{font-size:14px;color:var(--mut);margin-top:10px;display:none}
+.why.show{display:block}
+@media(max-width:600px){.opts{grid-template-columns:minmax(0,1fr)}.fields .f{grid-template-columns:minmax(0,1fr) 120px}}
+</style>
+
+
+<style>
+.who{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+.who .wn{font-weight:600;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.who .ws{color:var(--mut)}
+.who button{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 10px;min-height:34px;font-size:13px;font-weight:600}
+#login{position:fixed;inset:0;z-index:50;overflow:auto;background:var(--sheet);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;display:grid;place-items:center;padding:24px 16px}
+#login[hidden]{display:none}
+.lg{width:min(440px,100%);background:var(--bg);border:1.5px solid var(--ink);padding:28px;display:grid;gap:14px}
+.lg h1{font-size:clamp(30px,6vw,40px)}
+.lg p{margin:0;color:var(--mut);font-size:15px}
+.lg .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;border:1.5px solid var(--ink);background:var(--bg);color:var(--ink);border-radius:6px;min-height:48px;font-weight:600;font-size:15px}
+.lg .gbtn:disabled,.lg .sub:disabled{opacity:.5;cursor:not-allowed}
+.lg .or{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
+.lg .or::before,.lg .or::after{content:"";flex:1;height:1px;background:var(--line)}
+.lg .tabs{display:grid;grid-template-columns:1fr 1fr;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden}
+.lg .tabs button{border:0;background:var(--bg);color:var(--ink);min-height:42px;font-weight:600;font-size:14px}
+.lg .tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.lg form{display:grid;gap:10px}
+.lg label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.lg [hidden]{display:none!important}
+.lg input{min-height:46px;border:1.5px solid var(--line);border-radius:6px;background:var(--cell);color:var(--ink);padding:0 12px;font-size:16px}
+.lg input:focus{border-color:var(--blue);outline:none}
+.lg .sub{background:var(--blue);color:var(--onb);border:0;border-radius:6px;min-height:48px;font-weight:600;font-size:15px}
+.lg .lnk{background:none;border:0;color:var(--blue);font-size:14px;padding:4px 0;justify-self:start;text-decoration:underline}
+.lgmsg{display:none;padding:10px 12px;border-radius:6px;font-size:14px}
+.lgmsg.show{display:block}.lgmsg.no{background:var(--nop);color:var(--no)}.lgmsg.ok{background:var(--okp);color:var(--ok)}
+.lg .foot{border-top:1px solid var(--line);padding-top:12px;font-size:13px;color:var(--mut)}
+</style>
+<div id="login" hidden>
+  <div class="lg">
+    <h1>Excel, tavola per tavola</h1>
+    <p>Accedi per salvare i tuoi progressi e ritrovarli su ogni dispositivo: computer, tablet o telefono.</p>
+    <button class="gbtn" id="lgGoogle" type="button"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>Accedi con Google</button>
+    <div class="or">oppure con email</div>
+    <div class="tabs" role="tablist"><button type="button" data-lgtab="in" aria-selected="true">Accedi</button><button type="button" data-lgtab="reg" aria-selected="false">Registrati</button></div>
+    <form id="lgForm" data-mode="in" novalidate>
+      <label id="lgNameRow" hidden>Nome<input id="lgName" autocomplete="given-name"></label>
+      <label>Email<input id="lgEmail" type="email" autocomplete="email" inputmode="email" required></label>
+      <label>Password<input id="lgPw" type="password" autocomplete="current-password" minlength="6" required></label>
+      <button class="sub" id="lgSubmit" type="submit">Accedi</button>
+    </form>
+    <button class="lnk" id="lgReset" type="button">Password dimenticata?</button>
+    <div class="lgmsg" id="lgMsg" role="status"></div>
+    <div class="foot">I progressi sono visibili solo a te. <button class="lnk" id="lgGuest" type="button">Continua senza account</button> (i progressi restano solo su questo dispositivo).</div>
+  </div>
+</div>
+<script src="engine.js"></script>
+<script src="data.js"></script>
+<script src="firebase-config.js"></script>
+<script src="cloud.js"></script>
+</body>
+</html>
