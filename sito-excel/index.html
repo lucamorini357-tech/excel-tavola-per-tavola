@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Excel, tavola per tavola</title>
-<meta name="claude:search" content="Corso interattivo di Excel in italiano in dieci tavole, dalla prima formula alle tabelle pivot, con una pianta dell'edificio come mappa dei livelli. Si leggono lezioni brevi, si scrivono formule in mini fogli che si correggono da soli, si usano simulatori di convalida dati, filtri, pivot e grafici, e si risponde a quiz. Grafica pulita da studio di architettura, bianco, grafite e blu cianografia.">
+<meta name="claude:search" content="Corso interattivo di Excel in italiano in undici tavole, dalla prima formula al lavoro su più fogli, con una pianta dell'edificio come mappa dei livelli. Si leggono lezioni brevi, si scrivono formule in mini fogli che si correggono da soli, si usano simulatori di convalida dati, filtri, pivot e grafici, e si risponde a quiz. Grafica pulita da studio di architettura, bianco, grafite e blu cianografia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -83,8 +83,7 @@ button{cursor:pointer}
 .room .st{margin-top:auto;font-size:12px;font-weight:600;color:var(--mut)}
 .room:hover{outline:3px solid var(--blue);outline-offset:-3px}
 .room.done .st{color:var(--ok)}
-.r0,.r1,.r2,.r3{grid-column:span 3}.r4,.r5,.r6,.r7{grid-column:span 4}.r8{grid-column:span 3}.r9{grid-column:span 5}
-.r7{grid-column:span 4}
+.r0,.r1,.r2,.r3{grid-column:span 3}.r4,.r5,.r6{grid-column:span 4}.r7,.r8,.r9,.r10{grid-column:span 3}
 .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
 .legend span::before{content:"";display:inline-block;width:12px;height:12px;border:1.5px solid var(--ink);margin-right:6px;vertical-align:-2px}
 .legend .fi::before{background:var(--pale)}
@@ -105,10 +104,10 @@ button{cursor:pointer}
 <section class="band hero"><div class="wrap hgrid">
   <div class="htxt">
     <h1>Excel, tavola per tavola</h1>
-    <p>Un corso pratico per Lia. Dieci tavole, dalla prima formula alle tabelle pivot, con esempi presi dalla vita di uno studio di architettura: computi, ore, budget, listini, consegne.</p>
+    <p>Un corso pratico per Lia. Undici tavole, dalla prima formula al lavoro su più fogli, con esempi presi dalla vita di uno studio di architettura: computi, ore, budget, listini, consegne.</p>
     <p>Ogni tavola: lezioni brevi, esercizi base, allenamento, sfide del capo e un collaudo finale. La difficoltà cresce dentro ogni tavola e da una tavola all'altra.</p>
     <a class="go" href="#tavola-0" id="goBtn">Inizia dalla Tavola 0</a>
-    <div class="facts"><div><b>10</b>tavole</div><div><b id="fEx">0</b>esercizi interattivi</div><div><b id="fQ">0</b>domande di collaudo</div></div>
+    <div class="facts"><div><b>11</b>tavole</div><div><b id="fEx">0</b>esercizi interattivi</div><div><b id="fQ">0</b>domande di collaudo</div></div>
   </div>
   <div class="plan">
     <div class="dim">Pianta del corso · le stanze si riempiono man mano che risolvi</div>
@@ -632,6 +631,53 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:13px;border:1px solid var(-
   <div data-block="9"></div>
 </div></section>
 
+<section class="band tav view" id="v-tavola-10"><div class="wrap">
+  <div class="cart"><div class="num">10</div>
+    <div><h2>Lavorare su più fogli</h2><p>Incarico del capo: «Il registro ore, le tariffe e i contratti stanno in fogli diversi. Voglio un riepilogo che li legga tutti, senza copiare e incollare niente.»</p>
+      <div class="goals"><span>Riferimenti a un altro foglio</span><span>Nomi con apici</span><span>Colonne intere A:A</span><span>SOMMA.SE e SOMMA.PIÙ.SE tra fogli</span><span>Ripasso SE</span></div></div>
+    <div class="meta" data-meta="10"></div></div>
+
+  <h3>10.1 · Una cella di un altro foglio</h3>
+  <div class="lesson">
+    <div>
+      <p>Una cartella di lavoro ha più fogli: le linguette in basso. Quasi sempre i dati stanno da una parte (il registro, le tariffe) e i calcoli da un'altra (il riepilogo). Una formula può leggere qualsiasi foglio.</p>
+      <p>Il riferimento si scrive <b>nome del foglio, punto esclamativo, cella</b>: <code>=Commesse!C2</code>. Se il nome ha spazi va tra apici singoli: <code>='Ore marzo'!B2</code>.</p>
+      <p>Non serve scriverlo a mano. Mentre scrivi la formula <b>clicca la linguetta</b> dell'altro foglio, poi la cella: Excel aggiunge il nome del foglio da solo. Premi <kbd>Invio</kbd> e torni al foglio di partenza.</p>
+      <div class="tip">Negli esercizi qui sotto le linguette sono sotto la griglia. Scrivi <code>=</code>, clicca «Commesse», clicca la cella: funziona come in Excel.</div>
+    </div>
+    <div class="note"><b>Cosa succede se…</b>
+      <table class="t" style="margin-top:8px"><tbody>
+        <tr><td style="white-space:nowrap"><b>Rinomini il foglio</b></td><td>Excel aggiorna da solo tutte le formule che lo usano.</td></tr>
+        <tr><td style="white-space:nowrap"><b>Elimini il foglio</b></td><td>Le formule che lo leggevano danno <code>#RIF!</code>, e non si recupera con Annulla dopo il salvataggio.</td></tr>
+        <tr><td style="white-space:nowrap"><b>Copi la formula</b></td><td>Il riferimento all'altro foglio si sposta come tutti gli altri. Se deve restare fermo: <code>Tariffe!$B$2</code>, sempre con F4.</td></tr>
+      </tbody></table></div>
+  </div>
+  <div data-ex="e10a"></div>
+
+  <h3>10.2 · Le colonne intere</h3>
+  <div class="lesson">
+    <div>
+      <p>Un registro cresce ogni settimana. Se sommi <code>Registro!E2:E25</code>, la riga 26 aggiunta domani resta fuori. Con <code>Registro!E:E</code> prendi <b>tutta la colonna</b>: le righe nuove entrano da sole.</p>
+      <p>Per selezionarla, mentre scrivi la formula clicca <b>la lettera in cima alla colonna</b>. Nel foglio qui sotto funziona allo stesso modo.</p>
+      <div class="tip">Le funzioni con criteri (SOMMA.SE, CONTA.PIÙ.SE…) vogliono intervalli della stessa forma: se usi colonne intere, usale per tutti gli argomenti. <code>Registro!E:E</code> con <code>Registro!A2:A25</code> dà errore.</div>
+    </div>
+    <div class="note"><b>Quando non usarle</b><p>Non mettere una formula che legge la colonna E <i>dentro</i> la colonna E dello stesso foglio: Excel segnala un riferimento circolare. E sotto i dati della colonna non scrivere totali, o verrebbero contati due volte.</p></div>
+  </div>
+  <div data-ex="e10b"></div>
+
+  <h3>10.3 · Ripasso: condizioni su dati lontani</h3>
+  <div class="lesson">
+    <div>
+      <p>Nel riepilogo i criteri stanno qui, i dati in un altro foglio. La forma non cambia, cambia solo dove clicchi:</p>
+      <p><code>=SOMMA.PIÙ.SE(Registro!E:E;Registro!A:A;A6;Registro!D:D;"Mar")</code></p>
+      <ol class="steps"><li>Intervallo da sommare: le ore, nel Registro.</li><li>Prima coppia: la colonna delle commesse nel Registro, e la commessa di questa riga del Riepilogo (A6, relativo).</li><li>Seconda coppia: la colonna dei mesi, e il mese.</li></ol>
+      <p>Con SE si costruisce il giudizio sopra i numeri: <code>=SE(B6>D6;"Sforato";"Nei limiti")</code>. Due SE uno dentro l'altro danno tre esiti; PIÙ.SE fa lo stesso senza annidare.</p>
+    </div>
+    <div class="note"><b>Prima di copiare, chiediti</b><p>Cosa deve scendere riga per riga (la commessa in A6, il budget nella riga giusta di Commesse) e cosa deve restare fermo (le tariffe). Le colonne intere non hanno righe: copiando in basso non si muovono.</p></div>
+  </div>
+  <div data-block="10"></div>
+</div></section>
+
 <!-- ======================= PRONTUARIO ======================= -->
 <section class="band view" id="v-prontuario"><div class="wrap">
   <h2>Prontuario</h2>
@@ -681,7 +727,12 @@ table.xl td.lb{color:var(--mut);font-style:italic}
 table[id^="g-"] td[data-a]{cursor:cell;user-select:none}
 table.xl td.rf{--rc:#2340d0;box-shadow:inset 0 0 0 2px var(--rc);background-image:linear-gradient(color-mix(in srgb,var(--rc) 12%,transparent),color-mix(in srgb,var(--rc) 12%,transparent))}
 table.xl td.rf1{--rc:#d0342c}table.xl td.rf2{--rc:#7b3fd0}table.xl td.rf3{--rc:#11804a}
-.xdl{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1.5px solid var(--ink);border-left:6px solid var(--ok);padding:14px 18px;margin:28px 0 8px;background:var(--okp)}
+.xdl{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1.5px solid var(--ink);border-left:6px solid var(--ok);padding:14px 18px;margin:-12px 0 28px;background:var(--okp)}
+.grid.tall{max-height:430px;overflow:auto}
+.tabs{display:flex;gap:2px;margin:0 18px;overflow-x:auto;border-top:1.5px solid var(--line)}
+.tabs .tab{border:1px solid var(--line);border-top:0;background:var(--sheet);color:var(--mut);font:600 13px Inter,sans-serif;padding:6px 14px;border-radius:0 0 6px 6px;cursor:pointer;white-space:nowrap}
+.tabs .tab.on{background:var(--cell);color:var(--ok);border-bottom:3px solid var(--ok)}
+.tabs .tab:hover{color:var(--ink)}
 .xdl b{display:block;font-size:16px}.xdl span{font-size:14px;color:var(--mut)}.xdl .btn{text-decoration:none;display:inline-flex;align-items:center}
 .pthint{margin:6px 18px 0;font-size:13px;color:var(--mut)}
 table.xl td small{display:block;font:11px "JetBrains Mono",monospace;color:var(--mut)}

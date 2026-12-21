@@ -27,7 +27,13 @@
       if (/\s/.test(c)) { i++; continue; }
       if (c === '"') { const j = src.indexOf('"', i + 1); if (j < 0) throw new XE('#ERRORE', 'Manca la virgoletta di chiusura.'); t.push({ k: 'str', v: src.slice(i + 1, j) }); i = j + 1; continue; }
       if (c === '[') { const [ct, j] = readBracket(src, i); t.push({ k: 'sref', table: null, ...spec(ct) }); i = j; continue; }
-      if ((m = /^\$?[A-Za-z]{1,3}\$?\d+(:\$?[A-Za-z]{1,3}\$?\d+)?/.exec(rest)) && !/[A-Za-z0-9.(\[_]/.test(src[i + m[0].length] || '')) { t.push({ k: 'ref', v: m[0].toUpperCase() }); i += m[0].length; continue; }
+      let sheet = null;
+      if (c === "'") { const j = src.indexOf("'", i + 1); if (j < 0 || src[j + 1] !== '!') throw new XE('#ERRORE', 'Il nome di un foglio tra apici va scritto così: \'Nome foglio\'!A1'); sheet = src.slice(i + 1, j); i = j + 2; }
+      else if ((m = /^([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9._]*)!/.exec(rest))) { sheet = m[1]; i += m[0].length; }
+      const rest2 = src.slice(i);
+      if ((m = /^\$?[A-Za-z]{1,3}\$?\d+(:\$?[A-Za-z]{1,3}\$?\d+)?/.exec(rest2)) && !/[A-Za-z0-9.(\[_!]/.test(src[i + m[0].length] || '')) { t.push({ k: 'ref', v: m[0].toUpperCase(), sheet }); i += m[0].length; continue; }
+      if ((m = /^\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}(?![A-Za-z0-9.(\[_])/.exec(rest2))) { t.push({ k: 'col', v: m[0].toUpperCase(), sheet }); i += m[0].length; continue; }
+      if (sheet !== null) throw new XE('#RIF!', 'Dopo il nome del foglio e il punto esclamativo serve una cella (Foglio!A1), un intervallo (Foglio!A1:B5) o una colonna intera (Foglio!A:A).');
       if ((m = /^[A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ0-9._]*/.exec(rest))) {
         i += m[0].length;
         if (src[i] === '[') { const [ct, j] = readBracket(src, i); t.push({ k: 'sref', table: m[0], ...spec(ct) }); i = j; continue; }
@@ -50,7 +56,8 @@
       if (k.k === 'num') { p++; return { t: 'v', v: k.v }; }
       if (k.k === 'str') { p++; return { t: 'v', v: k.v }; }
       if (k.k === 'sref') { p++; return { t: 'sref', table: k.table, col: k.col, at: k.at }; }
-      if (k.k === 'ref') { p++; return k.v.includes(':') ? { t: 'rng', a: k.v.split(':')[0], b: k.v.split(':')[1] } : { t: 'ref', a: k.v }; }
+      if (k.k === 'ref') { p++; return k.v.includes(':') ? { t: 'rng', a: k.v.split(':')[0], b: k.v.split(':')[1], sh: k.sheet } : { t: 'ref', a: k.v, sh: k.sheet }; }
+      if (k.k === 'col') { p++; const [a, b] = k.v.replace(/\$/g, '').split(':'); return { t: 'rng', a: a + '1', b: b + '0', col: true, sh: k.sheet }; }
       if (k.k === 'name') {
         p++; let name = ALIAS[k.v] || k.v;
         if (!eat('(')) {
@@ -191,13 +198,24 @@
     'VERO': () => true, 'FALSO': () => false
   };
 
+  // altri fogli: ctx.sheets = { 'Nome foglio': celle }. Le colonne intere (A:A) arrivano fino all'ultima riga usata in tutto il file.
+  function sheetCells(ctx, sh) {
+    if (sh === null || sh === undefined) return ctx.cells;
+    const all = ctx.sheets || {}; const k = Object.keys(all).find(x => x.toLowerCase() === sh.toLowerCase());
+    if (k === undefined) throw new XE('#RIF!', `Non esiste un foglio chiamato «${sh}». Se il nome ha spazi va tra apici: '${sh}'!A1.`);
+    return all[k];
+  }
+  function maxRow(ctx) {
+    let m = 1; for (const cells of [ctx.cells, ...Object.values(ctx.sheets || {})]) for (const k in cells) { const r = +k.replace(/^[A-Z]+/, ''); if (r > m) m = r; }
+    return m;
+  }
   function evalNode(n, ctx) {
     const ev = x => evalNode(x, ctx);
     switch (n.t) {
       case 'v': return n.v;
       case 'omit': return { omit: true };
-      case 'ref': { const v = ctx.cells[n.a.replace(/\$/g, '')]; return v === undefined ? '' : v; }
-      case 'rng': { const a = splitRef(n.a), b = splitRef(n.b); const rows = []; for (let r = Math.min(a.r, b.r); r <= Math.max(a.r, b.r); r++) { const row = []; for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c); c++) { const v = ctx.cells[colName(c) + r]; row.push(v === undefined ? '' : v); } rows.push(row); } return R(rows); }
+      case 'ref': { const v = sheetCells(ctx, n.sh)[n.a.replace(/\$/g, '')]; return v === undefined ? '' : v; }
+      case 'rng': { const cells = sheetCells(ctx, n.sh); const a = splitRef(n.a), b = n.col ? { c: splitRef(n.b.replace(/0$/, '1')).c, r: maxRow(ctx) } : splitRef(n.b); const rows = []; for (let r = Math.min(a.r, b.r); r <= Math.max(a.r, b.r); r++) { const row = []; for (let c = Math.min(a.c, b.c); c <= Math.max(a.c, b.c); c++) { const v = cells[colName(c) + r]; row.push(v === undefined ? '' : v); } rows.push(row); } return R(rows); }
       case 'tname': case 'sref': {
         const tabs = ctx.tables || [];
         const name = n.t === 'tname' ? n.name : n.table;
