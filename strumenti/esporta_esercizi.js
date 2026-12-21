@@ -1,7 +1,7 @@
 // Esporta fogli, esercizi e risultati attesi (calcolati con il motore del sito) in JSON.
 // Uso: node strumenti/esporta_esercizi.js > esercizi.json
 const fs = require('fs'); const path = require('path');
-const src = path.join(__dirname, '..', 'sito-excel') + path.sep; const window = {};
+const src = path.join(__dirname, '..') + path.sep; const window = {};
 new Function('window', fs.readFileSync(src + 'engine.js', 'utf8') + fs.readFileSync(src + 'data.js', 'utf8'))(window);
 const X = window.XL, C = window.COURSE;
 const expand = r => { if (!r) return []; const [a, b] = r.split(':').map(X.splitRef); const o = []; for (let i = a.r; i <= b.r; i++) for (let c = a.c; c <= b.c; c++) o.push(X.colName(c) + i); return o; };

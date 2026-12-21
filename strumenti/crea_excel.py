@@ -1,8 +1,8 @@
-"""Crea i file Excel degli esercizi, uno per tavola, in sito-excel/excel/.
+"""Crea i file Excel degli esercizi, uno per tavola, in excel/.
 
 Ogni file ha un foglio per ogni esercizio (dati, celle gialle da compilare,
 consegna e stato che si aggiorna da solo) e, in fondo, un solo foglio Soluzioni.
-La Tavola 10 ha in più i fogli di dati (Registro, Tariffe, Commesse) che gli
+La Tavola 9 ha in più i fogli di dati (Registro, Tariffe, Commesse) che gli
 esercizi devono leggere: è proprio l'argomento della tavola.
 
 Uso (dalla cartella del repository):
@@ -429,7 +429,7 @@ def build(n, T, PIV, out_dir):
         if hint:
             b.row('Suggerimento', hint, font=FHINT)
 
-    # fogli di dati della Tavola 10: le formule degli esercizi li leggono
+    # fogli di dati della Tavola 9: le formule degli esercizi li leggono
     for o in T.get('others', []):
         ws = wb.create_sheet(o['name'])
         ws.sheet_properties.tabColor = '11804A'
@@ -468,7 +468,7 @@ def build(n, T, PIV, out_dir):
 
 def main():
     data = json.load(open(sys.argv[1]))
-    out_dir = Path(__file__).resolve().parent.parent / 'sito-excel' / 'excel'
+    out_dir = Path(__file__).resolve().parent.parent / 'excel'
     out_dir.mkdir(exist_ok=True)
     for old in out_dir.glob('tavola-*.xlsx'):
         old.unlink()

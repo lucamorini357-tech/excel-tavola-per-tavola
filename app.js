@@ -4,8 +4,8 @@ const X = window.XL;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const DL = { 1: 'Base', 2: 'Allenamento', 3: 'Sfida' };
-const DUR = ['60–75 min', '60 min', '75 min', '75 min', '75–90 min', '60–75 min', '60 min', '60–75 min', '45–60 min', '90–120 min', '75–90 min'];
-const TITLES = [['Le basi', 'Celle, formule, $ e F4'], ['Somme e conteggi', 'SOMMA, MEDIA, CONTA'], ['Con condizioni', 'SOMMA.SE, CONTA.PIÙ.SE'], ['Logica', 'SE, PIÙ.SE, E/O, SE.ERRORE'], ['Cercare dati', 'CERCA.VERT, CERCA.X, INDICE'], ['Formattazione', 'Formati, regole, convalida'], ['Tabelle', 'Ctrl+T, filtri, totali'], ['Tabelle pivot', 'Righe, colonne, valori'], ['Grafici', 'Quale, come, pulizia'], ['Progetto finale', 'La dashboard dello studio'], ['Più fogli', 'Riferimenti tra fogli, ripasso SE e SOMMA.PIÙ.SE']];
+const DUR = ['60–75 min', '60 min', '75 min', '75 min', '75–90 min', '60–75 min', '60 min', '60–75 min', '45–60 min', '75–90 min', '90–120 min'];
+const TITLES = [['Le basi', 'Celle, formule, $ e F4'], ['Somme e conteggi', 'SOMMA, MEDIA, CONTA'], ['Con condizioni', 'SOMMA.SE, CONTA.PIÙ.SE'], ['Logica', 'SE, PIÙ.SE, E/O, SE.ERRORE'], ['Cercare dati', 'CERCA.VERT, CERCA.X, INDICE'], ['Formattazione', 'Formati, regole, convalida'], ['Tabelle', 'Ctrl+T, filtri, totali'], ['Tabelle pivot', 'Righe, colonne, valori'], ['Grafici', 'Quale, come, pulizia'], ['Più fogli', 'Riferimenti tra fogli, ripasso SE e SOMMA.PIÙ.SE'], ['Progetto finale', 'La dashboard dello studio']];
 
 /* ---------- state ---------- */
 const KEY = 'excel-corso:' + (window.__UID || 'locale');

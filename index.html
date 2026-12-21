@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Excel, tavola per tavola</title>
-<meta name="claude:search" content="Corso interattivo di Excel in italiano in undici tavole, dalla prima formula al lavoro su più fogli, con una pianta dell'edificio come mappa dei livelli. Si leggono lezioni brevi, si scrivono formule in mini fogli che si correggono da soli, si usano simulatori di convalida dati, filtri, pivot e grafici, e si risponde a quiz. Grafica pulita da studio di architettura, bianco, grafite e blu cianografia.">
+<meta name="claude:search" content="Corso interattivo di Excel in italiano in undici tavole, dalla prima formula al progetto finale, con una pianta dell'edificio come mappa dei livelli. Si leggono lezioni brevi, si scrivono formule in mini fogli che si correggono da soli, si usano simulatori di convalida dati, filtri, pivot e grafici, e si risponde a quiz. Grafica pulita da studio di architettura, bianco, grafite e blu cianografia.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -104,7 +104,7 @@ button{cursor:pointer}
 <section class="band hero"><div class="wrap hgrid">
   <div class="htxt">
     <h1>Excel, tavola per tavola</h1>
-    <p>Un corso pratico per Lia. Undici tavole, dalla prima formula al lavoro su più fogli, con esempi presi dalla vita di uno studio di architettura: computi, ore, budget, listini, consegne.</p>
+    <p>Un corso pratico per Lia. Undici tavole, dalla prima formula al progetto finale, con esempi presi dalla vita di uno studio di architettura: computi, ore, budget, listini, consegne.</p>
     <p>Ogni tavola: lezioni brevi, esercizi base, allenamento, sfide del capo e un collaudo finale. La difficoltà cresce dentro ogni tavola e da una tavola all'altra.</p>
     <a class="go" href="#tavola-0" id="goBtn">Inizia dalla Tavola 0</a>
     <div class="facts"><div><b>11</b>tavole</div><div><b id="fEx">0</b>esercizi interattivi</div><div><b id="fQ">0</b>domande di collaudo</div></div>
@@ -616,28 +616,11 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:13px;border:1px solid var(-
 <!-- ======================= TAVOLA 9 ======================= -->
 <section class="band tav view" id="v-tavola-9"><div class="wrap">
   <div class="cart"><div class="num">09</div>
-    <div><h2>Progetto finale: la dashboard dello studio</h2><p>Incarico del capo: «Voglio sapere quanto guadagniamo davvero su ogni commessa, e voglio vederlo in un foglio solo.»</p>
-      <div class="goals"><span>CERCA.X</span><span>SOMMA.SE e SOMMA.PIÙ.SE</span><span>SE.ERRORE</span><span>PIÙ.SE</span><span>Pivot e grafici</span><span>Convalida</span><span>Formattazione condizionale</span></div></div>
-    <div class="meta" data-meta="9"></div></div>
-
-  <h3>9.1 · Il piano di lavoro</h3>
-  <div class="lesson">
-    <div>
-      <p>Il registro ha progetti, persone e ore. Le tariffe orarie sono in una piccola tabella a parte, gli onorari delle commesse in un'altra. Il percorso è quello di un vero modello di controllo di gestione:</p>
-      <ol class="steps"><li>Ogni riga del registro prende la tariffa della persona (CERCA.X) e calcola il proprio costo.</li><li>Ogni commessa somma i costi delle sue righe (SOMMA.SE).</li><li>Margine in euro e in percentuale, protetto dagli errori.</li><li>Un esito leggibile per ogni commessa (PIÙ.SE).</li><li>Le risposte alle domande del capo, poi la dashboard in Excel.</li></ol>
-    </div>
-    <div class="note"><b>Tutto quello che hai imparato</b><p>Qui non ci sono esercizi base: si parte dall'allenamento, nell'ordine in cui si costruisce il modello. Se una formula non ti torna, la tavola in cui l'hai vista è indicata nei suggerimenti. Prendila come una piccola commessa vera.</p></div>
-  </div>
-  <div data-block="9"></div>
-</div></section>
-
-<section class="band tav view" id="v-tavola-10"><div class="wrap">
-  <div class="cart"><div class="num">10</div>
     <div><h2>Lavorare su più fogli</h2><p>Incarico del capo: «Il registro ore, le tariffe e i contratti stanno in fogli diversi. Voglio un riepilogo che li legga tutti, senza copiare e incollare niente.»</p>
       <div class="goals"><span>Riferimenti a un altro foglio</span><span>Nomi con apici</span><span>Colonne intere A:A</span><span>SOMMA.SE e SOMMA.PIÙ.SE tra fogli</span><span>Ripasso SE</span></div></div>
-    <div class="meta" data-meta="10"></div></div>
+    <div class="meta" data-meta="9"></div></div>
 
-  <h3>10.1 · Una cella di un altro foglio</h3>
+  <h3>9.1 · Una cella di un altro foglio</h3>
   <div class="lesson">
     <div>
       <p>Una cartella di lavoro ha più fogli: le linguette in basso. Quasi sempre i dati stanno da una parte (il registro, le tariffe) e i calcoli da un'altra (il riepilogo). Una formula può leggere qualsiasi foglio.</p>
@@ -652,9 +635,9 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:13px;border:1px solid var(-
         <tr><td style="white-space:nowrap"><b>Copi la formula</b></td><td>Il riferimento all'altro foglio si sposta come tutti gli altri. Se deve restare fermo: <code>Tariffe!$B$2</code>, sempre con F4.</td></tr>
       </tbody></table></div>
   </div>
-  <div data-ex="e10a"></div>
+  <div data-ex="e9a"></div>
 
-  <h3>10.2 · Le colonne intere</h3>
+  <h3>9.2 · Le colonne intere</h3>
   <div class="lesson">
     <div>
       <p>Un registro cresce ogni settimana. Se sommi <code>Registro!E2:E25</code>, la riga 26 aggiunta domani resta fuori. Con <code>Registro!E:E</code> prendi <b>tutta la colonna</b>: le righe nuove entrano da sole.</p>
@@ -663,9 +646,9 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:13px;border:1px solid var(-
     </div>
     <div class="note"><b>Quando non usarle</b><p>Non mettere una formula che legge la colonna E <i>dentro</i> la colonna E dello stesso foglio: Excel segnala un riferimento circolare. E sotto i dati della colonna non scrivere totali, o verrebbero contati due volte.</p></div>
   </div>
-  <div data-ex="e10b"></div>
+  <div data-ex="e9b"></div>
 
-  <h3>10.3 · Ripasso: condizioni su dati lontani</h3>
+  <h3>9.3 · Ripasso: condizioni su dati lontani</h3>
   <div class="lesson">
     <div>
       <p>Nel riepilogo i criteri stanno qui, i dati in un altro foglio. La forma non cambia, cambia solo dove clicchi:</p>
@@ -674,6 +657,24 @@ kbd{font-family:"JetBrains Mono",monospace;font-size:13px;border:1px solid var(-
       <p>Con SE si costruisce il giudizio sopra i numeri: <code>=SE(B6>D6;"Sforato";"Nei limiti")</code>. Due SE uno dentro l'altro danno tre esiti; PIÙ.SE fa lo stesso senza annidare.</p>
     </div>
     <div class="note"><b>Prima di copiare, chiediti</b><p>Cosa deve scendere riga per riga (la commessa in A6, il budget nella riga giusta di Commesse) e cosa deve restare fermo (le tariffe). Le colonne intere non hanno righe: copiando in basso non si muovono.</p></div>
+  </div>
+  <div data-block="9"></div>
+</div></section>
+
+<!-- ======================= TAVOLA 10 ======================= -->
+<section class="band tav view" id="v-tavola-10"><div class="wrap">
+  <div class="cart"><div class="num">10</div>
+    <div><h2>Progetto finale: la dashboard dello studio</h2><p>Incarico del capo: «Voglio sapere quanto guadagniamo davvero su ogni commessa, e voglio vederlo in un foglio solo.»</p>
+      <div class="goals"><span>CERCA.X</span><span>SOMMA.SE e SOMMA.PIÙ.SE</span><span>SE.ERRORE</span><span>PIÙ.SE</span><span>Pivot e grafici</span><span>Convalida</span><span>Formattazione condizionale</span></div></div>
+    <div class="meta" data-meta="10"></div></div>
+
+  <h3>10.1 · Il piano di lavoro</h3>
+  <div class="lesson">
+    <div>
+      <p>Il registro ha progetti, persone e ore. Le tariffe orarie sono in una piccola tabella a parte, gli onorari delle commesse in un'altra. Il percorso è quello di un vero modello di controllo di gestione:</p>
+      <ol class="steps"><li>Ogni riga del registro prende la tariffa della persona (CERCA.X) e calcola il proprio costo.</li><li>Ogni commessa somma i costi delle sue righe (SOMMA.SE).</li><li>Margine in euro e in percentuale, protetto dagli errori.</li><li>Un esito leggibile per ogni commessa (PIÙ.SE).</li><li>Le risposte alle domande del capo, poi la dashboard in Excel.</li></ol>
+    </div>
+    <div class="note"><b>Tutto quello che hai imparato</b><p>Qui non ci sono esercizi base: si parte dall'allenamento, nell'ordine in cui si costruisce il modello. Se una formula non ti torna, la tavola in cui l'hai vista è indicata nei suggerimenti. Prendila come una piccola commessa vera.</p></div>
   </div>
   <div data-block="10"></div>
 </div></section>
